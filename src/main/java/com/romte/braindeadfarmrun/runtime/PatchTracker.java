@@ -27,6 +27,8 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.CollisionData;
+import net.runelite.api.CollisionDataFlag;
 import net.runelite.api.Constants;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
@@ -407,10 +409,20 @@ public class PatchTracker
 		int compareX = leprechaunPoint == null ? patch.getX() : leprechaunPoint.getX();
 		int compareY = leprechaunPoint == null ? patch.getY() : leprechaunPoint.getY();
 		Rectangle area = patchAreaFor(patch);
-		WorldPoint best = null;
-		if (area != null && (area.width > 1 || area.height > 1))
+		List<WorldPoint> cropTiles = cropTilesFor(patch);
+		WorldPoint patchTile = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (WorldPoint cropTile : cropTiles)
 		{
-			int bestDistance = Integer.MAX_VALUE;
+			int distance = distanceSquared(cropTile.getX(), cropTile.getY(), compareX, compareY);
+			if (distance < bestDistance)
+			{
+				bestDistance = distance;
+				patchTile = cropTile;
+			}
+		}
+		if (patchTile == null && area != null && (area.width > 1 || area.height > 1))
+		{
 			for (int x = area.x; x < area.x + area.width; x++)
 			{
 				for (int y = area.y; y < area.y + area.height; y++)
@@ -419,24 +431,225 @@ public class PatchTracker
 					if (distance < bestDistance)
 					{
 						bestDistance = distance;
-						best = new WorldPoint(x, y, patch.getPlane());
+						patchTile = new WorldPoint(x, y, patch.getPlane());
 					}
 				}
 			}
 		}
-		if (best == null)
+		if (patchTile == null)
 		{
-			// The tracked varbit objects include the individual patch/crop tiles. Pick the
-			// one nearest the leprechaun instead of the tile nearest the static coordinate.
 			GameObject object = trackedVarbitObjectFor(patch, compareX, compareY);
-			best = object == null
+			patchTile = object == null
 				? new WorldPoint(patch.getX(), patch.getY(), patch.getPlane())
 				: object.getWorldLocation();
 		}
-		log.debug("Target tile for {}: {} area={} leprechaun={} at {}",
-			patch.getId(), best, area, leprechaun == null ? "none" : leprechaun.getName(),
+		WorldPoint target = adjacentWalkable(patchTile, area, cropTiles, compareX, compareY,
 			leprechaunPoint);
-		return best;
+		log.debug("Target tile for {}: patchTile={} target={} area={} crops={} leprechaun={} at {}",
+			patch.getId(), patchTile, target, area, cropTiles.size(),
+			leprechaun == null ? "none" : leprechaun.getName(), leprechaunPoint);
+		return target;
+	}
+
+	/**
+	 * A patch tile is not where the player stands. Find a walkable neighbour of the selected
+	 * patch tile, outside the crop footprint, closest to the tool leprechaun.
+	 */
+	private WorldPoint adjacentWalkable(WorldPoint patchTile, Rectangle area,
+		List<WorldPoint> cropTiles, int compareX, int compareY, WorldPoint leprechaunPoint)
+	{
+		WorldView worldView = client.getTopLevelWorldView();
+		if (worldView == null)
+		{
+			return patchTile;
+		}
+		int plane = patchTile.getPlane();
+		CollisionData[] collisionMaps = worldView.getCollisionMaps();
+		int[][] flags = collisionMaps != null && plane >= 0 && plane < collisionMaps.length
+			&& collisionMaps[plane] != null ? collisionMaps[plane].getFlags() : null;
+		int baseX = worldView.getBaseX();
+		int baseY = worldView.getBaseY();
+		WorldPoint best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (int dx = -1; dx <= 1; dx++)
+		{
+			for (int dy = -1; dy <= 1; dy++)
+			{
+				if (dx == 0 && dy == 0)
+				{
+					continue;
+				}
+				int worldX = patchTile.getX() + dx;
+				int worldY = patchTile.getY() + dy;
+				if (worldX == leprechaunPointX(leprechaunPoint) && worldY == leprechaunPointY(leprechaunPoint))
+				{
+					continue;
+				}
+				if (area != null && worldX >= area.x && worldX < area.x + area.width
+					&& worldY >= area.y && worldY < area.y + area.height)
+				{
+					continue;
+				}
+				boolean crop = false;
+				for (WorldPoint tile : cropTiles)
+				{
+					if (tile.getX() == worldX && tile.getY() == worldY)
+					{
+						crop = true;
+						break;
+					}
+				}
+				if (crop)
+				{
+					continue;
+				}
+				int sceneX = worldX - baseX;
+				int sceneY = worldY - baseY;
+				if (sceneX < 0 || sceneY < 0 || sceneX >= Constants.SCENE_SIZE
+					|| sceneY >= Constants.SCENE_SIZE)
+				{
+					continue;
+				}
+				if (flags != null && (flags[sceneX][sceneY] & CollisionDataFlag.BLOCK_MOVEMENT_FULL) != 0)
+				{
+					continue;
+				}
+				int distance = distanceSquared(worldX, worldY, compareX, compareY);
+				if (distance < bestDistance)
+				{
+					bestDistance = distance;
+					best = new WorldPoint(worldX, worldY, plane);
+				}
+			}
+		}
+		return best == null ? patchTile : best;
+	}
+
+	private static int leprechaunPointX(WorldPoint point)
+	{
+		return point == null ? Integer.MIN_VALUE : point.getX();
+	}
+
+	private static int leprechaunPointY(WorldPoint point)
+	{
+		return point == null ? Integer.MIN_VALUE : point.getY();
+	}
+
+	private List<WorldPoint> cropTilesFor(PatchDefinition patch)
+	{
+		PatchState state = states.get(patch.getId());
+		Crop crop = state == null ? null : state.getCrop();
+		if (crop == null)
+		{
+			return Collections.emptyList();
+		}
+		WorldView worldView = client.getTopLevelWorldView();
+		if (worldView == null || worldView.getScene() == null)
+		{
+			return Collections.emptyList();
+		}
+		String token = crop.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+		int plane = patch.getPlane();
+		Tile[][][] tiles = worldView.getScene().getTiles();
+		if (plane < 0 || plane >= tiles.length)
+		{
+			return Collections.emptyList();
+		}
+		int centerX = patch.getX() - worldView.getBaseX();
+		int centerY = patch.getY() - worldView.getBaseY();
+		List<WorldPoint> found = new ArrayList<>();
+		Set<Long> seen = new HashSet<>();
+		for (int x = centerX - 6; x <= centerX + 6; x++)
+		{
+			for (int y = centerY - 6; y <= centerY + 6; y++)
+			{
+				if (x < 0 || y < 0 || x >= Constants.SCENE_SIZE || y >= Constants.SCENE_SIZE
+					|| tiles[plane][x][y] == null)
+				{
+					continue;
+				}
+				Tile tile = tiles[plane][x][y];
+				GameObject[] objects = tile.getGameObjects();
+				if (objects != null)
+				{
+					for (GameObject object : objects)
+					{
+						addCropTiles(found, seen, object, token, worldView);
+					}
+				}
+				addCropTiles(found, seen, tile.getGroundObject(), token, worldView);
+				addCropTiles(found, seen, tile.getDecorativeObject(), token, worldView);
+				addCropTiles(found, seen, tile.getWallObject(), token, worldView);
+			}
+		}
+		if (found.isEmpty())
+		{
+			return found;
+		}
+		WorldPoint seed = null;
+		int seedDistance = Integer.MAX_VALUE;
+		for (WorldPoint point : found)
+		{
+			int distance = distance(point.getX(), point.getY(), patch.getX(), patch.getY());
+			if (distance < seedDistance)
+			{
+				seed = point;
+				seedDistance = distance;
+			}
+		}
+		List<WorldPoint> cluster = new ArrayList<>();
+		for (WorldPoint point : found)
+		{
+			if (distance(point.getX(), point.getY(), seed.getX(), seed.getY()) <= 3)
+			{
+				cluster.add(point);
+			}
+		}
+		return cluster;
+	}
+
+	private void addCropTiles(List<WorldPoint> found, Set<Long> seen, TileObject object,
+		String cropToken, WorldView worldView)
+	{
+		if (object == null)
+		{
+			return;
+		}
+		ObjectComposition definition = client.getObjectDefinition(object.getId());
+		if (definition == null || definition.getName() == null
+			|| !definition.getName().toLowerCase(Locale.ROOT).contains(cropToken))
+		{
+			return;
+		}
+		if (object instanceof GameObject)
+		{
+			GameObject gameObject = (GameObject) object;
+			Point min = gameObject.getSceneMinLocation();
+			Point max = gameObject.getSceneMaxLocation();
+			for (int x = min.getX(); x <= max.getX(); x++)
+			{
+				for (int y = min.getY(); y <= max.getY(); y++)
+				{
+					addCropTile(found, seen, worldView.getBaseX() + x, worldView.getBaseY() + y,
+						object.getPlane());
+				}
+			}
+		}
+		else
+		{
+			WorldPoint location = object.getWorldLocation();
+			addCropTile(found, seen, location.getX(), location.getY(), location.getPlane());
+		}
+	}
+
+	private static void addCropTile(List<WorldPoint> found, Set<Long> seen, int x, int y,
+		int plane)
+	{
+		long key = ((long) plane << 32) ^ ((long) (x & 0xffff) << 16) ^ (y & 0xffff);
+		if (seen.add(key))
+		{
+			found.add(new WorldPoint(x, y, plane));
+		}
 	}
 
 	/** Nearest tool leprechaun loaded for a patch. Client thread only. */
