@@ -1,10 +1,5 @@
 package com.romte.braindeadfarmrun.domain.patch;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -120,37 +115,32 @@ public final class PatchStates
 
 	private final Map<PatchType, List<Row>> rows = new EnumMap<>(PatchType.class);
 
-	private PatchStates(InputStream in) throws IOException
+	private PatchStates(String content)
 	{
 		for (PatchType type : PatchType.values())
 		{
 			rows.put(type, new ArrayList<>());
 		}
 
-		try (BufferedReader reader = new BufferedReader(
-			new InputStreamReader(in, StandardCharsets.UTF_8)))
+		for (String line : content.split("\\R"))
 		{
-			String line;
-			while ((line = reader.readLine()) != null)
+			if (line.isEmpty() || line.startsWith("#"))
 			{
-				if (line.isEmpty() || line.startsWith("#"))
-				{
-					continue;
-				}
-				String[] columns = line.split("\t");
-				if (columns.length < 8)
-				{
-					continue;
-				}
-				try
-				{
-					PatchType type = PatchType.valueOf(columns[0]);
-					rows.get(type).add(new Row(columns));
-				}
-				catch (IllegalArgumentException ignored)
-				{
-					// A patch type this release does not support.
-				}
+				continue;
+			}
+			String[] columns = line.split("\t");
+			if (columns.length < 8)
+			{
+				continue;
+			}
+			try
+			{
+				PatchType type = PatchType.valueOf(columns[0]);
+				rows.get(type).add(new Row(columns));
+			}
+			catch (IllegalArgumentException ignored)
+			{
+				// A patch type this release does not support.
 			}
 		}
 	}
@@ -166,7 +156,7 @@ public final class PatchStates
 				local = instance;
 				if (local == null)
 				{
-					local = load(PatchStates.class.getResourceAsStream("patch-states.tsv"));
+					local = new PatchStates(readResource());
 					instance = local;
 				}
 			}
@@ -174,19 +164,21 @@ public final class PatchStates
 		return local;
 	}
 
-	public static PatchStates load(InputStream in)
+	private static String readResource()
 	{
-		if (in == null)
+		// Bundled classpath resource: no user file I/O and no Filepath permission needed.
+		var stream = PatchStates.class.getResourceAsStream("patch-states.tsv");
+		if (stream == null)
 		{
 			throw new IllegalStateException("patch-states.tsv is missing from resources");
 		}
-		try
+		try (stream)
 		{
-			return new PatchStates(in);
+			return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 		}
-		catch (IOException e)
+		catch (Exception ex)
 		{
-			throw new UncheckedIOException(e);
+			throw new IllegalStateException("Unable to read patch-states.tsv", ex);
 		}
 	}
 

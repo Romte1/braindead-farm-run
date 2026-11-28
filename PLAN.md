@@ -36,7 +36,7 @@ La prioridad es que el plugin sea:
 | Versión inicial | `0.1.0` |
 | `build` del Hub | `standard` (sin dependencias extra) |
 | Idioma | English en UI, README, CHANGELOG y comentarios de código |
-| Alcance v1 | Allotment, herbs, tree y fruit tree |
+| Alcance v1 | Allotment, herbs, tree, fruit tree, calquat, hardwood y seaweed |
 
 Notas:
 
@@ -50,7 +50,8 @@ Notas:
 
 - Público para el **Plugin Hub**.
 - **English** en todo lo visible y en la documentación.
-- v1 solo con **allotment, herbs, tree y fruit tree**.
+- v1 con **allotment, herbs, tree, fruit tree, calquat, hardwood y seaweed**.
+- Anglers' Retreat hardwood queda fuera por ser demasiado inaccesible para una farm run normal.
 - Solo lo esencial: sin historial, profit, yield, XP, contratos, enlaces sociales ni banner.
 - Sin migración desde el plugin anterior.
 - Repositorio definitivo: `Romte1/braindead-farm-run`.

@@ -1,7 +1,8 @@
 package com.romte.braindeadfarmrun.runtime;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.romte.braindeadfarmrun.BraindeadFarmRunConfig;
 import com.romte.braindeadfarmrun.data.PatchLocator;
 import com.romte.braindeadfarmrun.data.Patches;
@@ -12,7 +13,6 @@ import com.romte.braindeadfarmrun.domain.patch.PatchStateMapper;
 import com.romte.braindeadfarmrun.domain.patch.PatchStates;
 import com.romte.braindeadfarmrun.domain.patch.PatchType;
 import java.awt.Rectangle;
-import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -63,9 +63,6 @@ public class PatchTracker
 {
 	private static final String STATE_KEY = "patchStates";
 	private static final String TIME_TRACKING_GROUP = "timetracking";
-	private static final Type STORED_TYPE = new TypeToken<Map<String, StoredPatch>>()
-	{
-	}.getType();
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -1209,16 +1206,20 @@ public class PatchTracker
 		{
 			return;
 		}
-		Map<String, StoredPatch> stored = gson.fromJson(json, STORED_TYPE);
+		JsonObject stored = gson.fromJson(json, JsonObject.class);
 		if (stored == null)
 		{
 			return;
 		}
 		states.clear();
 		observedAt.clear();
-		for (Map.Entry<String, StoredPatch> entry : stored.entrySet())
+		for (Map.Entry<String, JsonElement> entry : stored.entrySet())
 		{
-			StoredPatch value = entry.getValue();
+			StoredPatch value = gson.fromJson(entry.getValue(), StoredPatch.class);
+			if (value == null)
+			{
+				continue;
+			}
 			PatchState state = value.toState(entry.getKey());
 			if (state != null)
 			{

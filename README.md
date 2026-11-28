@@ -2,8 +2,8 @@
 
 A RuneLite plugin for planning and tracking **allotment, herb, tree, fruit tree, calquat, hardwood and seaweed** runs.
 
-> Status: early development. The project skeleton is in place; gameplay features are being
-> built phase by phase. See [PLAN.md](PLAN.md) for the roadmap.
+> Status: development build. Core routing, supplies, timers, bank tab and patch guidance are
+> implemented and being verified in-game. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## What it will do
 

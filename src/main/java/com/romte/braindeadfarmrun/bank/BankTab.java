@@ -578,6 +578,7 @@ public class BankTab
 			clientThread.invokeLater(() ->
 			{
 				scrollUpdateQueued = false;
+				// Client-side scrollbar refresh only; this script does not send a server action.
 				client.runScript(ScriptID.UPDATE_SCROLLBAR,
 					InterfaceID.Bankmain.SCROLLBAR, InterfaceID.Bankmain.ITEMS, scroll);
 			});
