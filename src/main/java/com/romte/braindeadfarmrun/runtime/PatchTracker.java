@@ -630,11 +630,12 @@ public class PatchTracker
 		PatchState state = states.get(patch.getId());
 		Crop crop = state == null ? null : state.getCrop();
 		WorldView worldView = client.getTopLevelWorldView();
-		if (crop == null || worldView == null || worldView.getScene() == null)
+		if (worldView == null || worldView.getScene() == null)
 		{
 			return null;
 		}
-		String token = crop.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+		String token = crop == null ? null
+			: crop.name().toLowerCase(Locale.ROOT).replace('_', ' ');
 		NPC leprechaun = toolLeprechaunFor(patch);
 		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
 		Player player = client.getLocalPlayer();
@@ -654,6 +655,7 @@ public class PatchTracker
 		int centerX = patch.getX() - baseX;
 		int centerY = patch.getY() - baseY;
 		GameObject best = null;
+		boolean bestNameMatch = false;
 		int bestDistance = Integer.MAX_VALUE;
 		for (int x = centerX - 7; x <= centerX + 7; x++)
 		{
@@ -676,8 +678,13 @@ public class PatchTracker
 						continue;
 					}
 					ObjectComposition definition = client.getObjectDefinition(object.getId());
-					if (definition == null || definition.getName() == null
-						|| !definition.getName().toLowerCase(Locale.ROOT).contains(token))
+					if (definition == null || definition.getName() == null)
+					{
+						continue;
+					}
+					boolean nameMatch = token != null
+						&& definition.getName().toLowerCase(Locale.ROOT).contains(token);
+					if (!nameMatch && !hasFarmingAction(definition))
 					{
 						continue;
 					}
@@ -690,8 +697,10 @@ public class PatchTracker
 					}
 					int objectDistance = distanceSquared(location.getX(), location.getY(),
 						compareX, compareY);
-					if (objectDistance < bestDistance)
+					if ((nameMatch && !bestNameMatch)
+						|| (nameMatch == bestNameMatch && objectDistance < bestDistance))
 					{
+						bestNameMatch = nameMatch;
 						bestDistance = objectDistance;
 						best = object;
 					}
@@ -710,6 +719,31 @@ public class PatchTracker
 				best.getWorldLocation(), token);
 		}
 		return best;
+	}
+
+	private static boolean hasFarmingAction(ObjectComposition definition)
+	{
+		String[] actions = definition.getActions();
+		if (actions == null)
+		{
+			return false;
+		}
+		for (String action : actions)
+		{
+			if (action == null)
+			{
+				continue;
+			}
+			String lower = action.toLowerCase(Locale.ROOT);
+			if (lower.contains("harvest") || lower.contains("pick") || lower.contains("inspect")
+				|| lower.contains("chop") || lower.contains("check") || lower.contains("clear")
+				|| lower.contains("cure") || lower.contains("rake") || lower.contains("plant")
+				|| lower.contains("prune") || lower.contains("health") || lower.contains("pay"))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private List<WorldPoint> cropTilesFor(PatchDefinition patch)
