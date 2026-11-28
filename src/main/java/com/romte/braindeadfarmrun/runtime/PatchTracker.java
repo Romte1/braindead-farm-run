@@ -77,6 +77,8 @@ public class PatchTracker
 	private final Map<GameObject, TrackedObject> tracked = new HashMap<>();
 	private final Map<String, Rectangle> patchAreas = new HashMap<>();
 	private final Set<String> patchAreaMisses = new HashSet<>();
+	private final Map<String, GameObject> cropTargets = new HashMap<>();
+	private final Set<String> cropTargetMisses = new HashSet<>();
 	private final Set<NPC> farmers = new HashSet<>();
 	private final Set<NPC> leprechauns = new HashSet<>();
 	private final Set<Integer> farmingVarbits = new HashSet<>();
@@ -118,6 +120,8 @@ public class PatchTracker
 		tracked.clear();
 		patchAreas.clear();
 		patchAreaMisses.clear();
+		cropTargets.clear();
+		cropTargetMisses.clear();
 		farmers.clear();
 		leprechauns.clear();
 		dirty = false;
@@ -175,6 +179,8 @@ public class PatchTracker
 		{
 			states.put(patch.getId(), next);
 			observedAt.put(patch.getId(), now.toEpochMilli());
+			cropTargets.remove(patch.getId());
+			cropTargetMisses.remove(patch.getId());
 			dirty = true;
 		}
 	}
@@ -409,16 +415,47 @@ public class PatchTracker
 		int compareX = leprechaunPoint == null ? patch.getX() : leprechaunPoint.getX();
 		int compareY = leprechaunPoint == null ? patch.getY() : leprechaunPoint.getY();
 		Rectangle area = patchAreaFor(patch);
-		List<WorldPoint> cropTiles = cropTilesFor(patch);
+		List<WorldPoint> cropTiles = new ArrayList<>();
 		WorldPoint patchTile = null;
 		int bestDistance = Integer.MAX_VALUE;
-		for (WorldPoint cropTile : cropTiles)
+		GameObject cropObject = cropObjectFor(patch);
+		if (cropObject != null)
 		{
-			int distance = distanceSquared(cropTile.getX(), cropTile.getY(), compareX, compareY);
-			if (distance < bestDistance)
+			Point min = cropObject.getSceneMinLocation();
+			Point max = cropObject.getSceneMaxLocation();
+			WorldView worldView = client.getTopLevelWorldView();
+			if (worldView != null)
 			{
-				bestDistance = distance;
-				patchTile = cropTile;
+				for (int x = min.getX(); x <= max.getX(); x++)
+				{
+					for (int y = min.getY(); y <= max.getY(); y++)
+					{
+						WorldPoint point = new WorldPoint(worldView.getBaseX() + x,
+							worldView.getBaseY() + y, patch.getPlane());
+						cropTiles.add(point);
+						int distance = distanceSquared(point.getX(), point.getY(), compareX,
+							compareY);
+						if (distance < bestDistance)
+						{
+							bestDistance = distance;
+							patchTile = point;
+						}
+					}
+				}
+			}
+		}
+		if (patchTile == null)
+		{
+			cropTiles = cropTilesFor(patch);
+			for (WorldPoint cropTile : cropTiles)
+			{
+				int distance = distanceSquared(cropTile.getX(), cropTile.getY(), compareX,
+					compareY);
+				if (distance < bestDistance)
+				{
+					bestDistance = distance;
+					patchTile = cropTile;
+				}
 			}
 		}
 		if (patchTile == null && area != null && (area.width > 1 || area.height > 1))
@@ -533,6 +570,117 @@ public class PatchTracker
 	private static int leprechaunPointY(WorldPoint point)
 	{
 		return point == null ? Integer.MIN_VALUE : point.getY();
+	}
+
+	/**
+	 * The actual crop object nearest the player/leprechaun. This is what the world overlay
+	 * outlines and what the action icon is drawn on.
+	 */
+	public GameObject cropObjectFor(PatchDefinition patch)
+	{
+		if (patch == null)
+		{
+			return null;
+		}
+		GameObject cached = cropTargets.get(patch.getId());
+		if (cached != null)
+		{
+			return cached;
+		}
+		if (cropTargetMisses.contains(patch.getId()))
+		{
+			Player player = client.getLocalPlayer();
+			if (player == null || player.getWorldLocation() == null
+				|| distance(player.getWorldLocation().getX(), player.getWorldLocation().getY(),
+					patch.getX(), patch.getY()) > 16)
+			{
+				return null;
+			}
+			cropTargetMisses.remove(patch.getId());
+		}
+		PatchState state = states.get(patch.getId());
+		Crop crop = state == null ? null : state.getCrop();
+		WorldView worldView = client.getTopLevelWorldView();
+		if (crop == null || worldView == null || worldView.getScene() == null)
+		{
+			return null;
+		}
+		String token = crop.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+		NPC leprechaun = toolLeprechaunFor(patch);
+		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
+		Player player = client.getLocalPlayer();
+		WorldPoint playerPoint = player == null ? null : player.getWorldLocation();
+		int compareX = leprechaunPoint != null ? leprechaunPoint.getX()
+			: playerPoint != null ? playerPoint.getX() : patch.getX();
+		int compareY = leprechaunPoint != null ? leprechaunPoint.getY()
+			: playerPoint != null ? playerPoint.getY() : patch.getY();
+		int plane = patch.getPlane();
+		Tile[][][] tiles = worldView.getScene().getTiles();
+		if (plane < 0 || plane >= tiles.length)
+		{
+			return null;
+		}
+		int baseX = worldView.getBaseX();
+		int baseY = worldView.getBaseY();
+		int centerX = patch.getX() - baseX;
+		int centerY = patch.getY() - baseY;
+		GameObject best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (int x = centerX - 7; x <= centerX + 7; x++)
+		{
+			for (int y = centerY - 7; y <= centerY + 7; y++)
+			{
+				if (x < 0 || y < 0 || x >= Constants.SCENE_SIZE || y >= Constants.SCENE_SIZE
+					|| tiles[plane][x][y] == null)
+				{
+					continue;
+				}
+				GameObject[] objects = tiles[plane][x][y].getGameObjects();
+				if (objects == null)
+				{
+					continue;
+				}
+				for (GameObject object : objects)
+				{
+					if (object == null)
+					{
+						continue;
+					}
+					ObjectComposition definition = client.getObjectDefinition(object.getId());
+					if (definition == null || definition.getName() == null
+						|| !definition.getName().toLowerCase(Locale.ROOT).contains(token))
+					{
+						continue;
+					}
+					WorldPoint location = object.getWorldLocation();
+					if (location == null || location.getPlane() != plane
+						|| distance(location.getX(), location.getY(), patch.getX(),
+							patch.getY()) > 6)
+					{
+						continue;
+					}
+					int objectDistance = distanceSquared(location.getX(), location.getY(),
+						compareX, compareY);
+					if (objectDistance < bestDistance)
+					{
+						bestDistance = objectDistance;
+						best = object;
+					}
+				}
+			}
+		}
+		if (best == null)
+		{
+			cropTargetMisses.add(patch.getId());
+		}
+		else
+		{
+			cropTargets.put(patch.getId(), best);
+			log.debug("Crop object for {}: id={} name={} at {} token={}", patch.getId(),
+				best.getId(), client.getObjectDefinition(best.getId()).getName(),
+				best.getWorldLocation(), token);
+		}
+		return best;
 	}
 
 	private List<WorldPoint> cropTilesFor(PatchDefinition patch)
@@ -868,7 +1016,9 @@ public class PatchTracker
 	@Subscribe
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
-		tracked.remove(event.getGameObject());
+		GameObject object = event.getGameObject();
+		tracked.remove(object);
+		cropTargets.values().removeIf(cached -> cached == object);
 	}
 
 	@Subscribe
@@ -905,6 +1055,8 @@ public class PatchTracker
 				tracked.clear();
 				patchAreas.clear();
 				patchAreaMisses.clear();
+				cropTargets.clear();
+				cropTargetMisses.clear();
 				farmers.clear();
 				leprechauns.clear();
 				states.clear();
@@ -914,6 +1066,8 @@ public class PatchTracker
 				tracked.clear();
 				patchAreas.clear();
 				patchAreaMisses.clear();
+				cropTargets.clear();
+				cropTargetMisses.clear();
 				farmers.clear();
 				leprechauns.clear();
 				break;
@@ -939,6 +1093,8 @@ public class PatchTracker
 			PatchStates.get().decode(patch.getType(), value), previous, now);
 		states.put(patch.getId(), next);
 		observedAt.put(patch.getId(), now.toEpochMilli());
+		cropTargets.remove(patch.getId());
+		cropTargetMisses.remove(patch.getId());
 		dirty = true;
 	}
 

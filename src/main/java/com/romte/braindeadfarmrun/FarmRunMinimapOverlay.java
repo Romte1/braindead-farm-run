@@ -9,6 +9,7 @@ import java.awt.Graphics2D;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
+import net.runelite.api.GameObject;
 import net.runelite.api.NPC;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.overlay.Overlay;
@@ -64,6 +65,11 @@ public class FarmRunMinimapOverlay extends Overlay
 			{
 				return farmer.getWorldLocation();
 			}
+		}
+		GameObject crop = patchTracker.cropObjectFor(patch);
+		if (crop != null && crop.getWorldLocation() != null)
+		{
+			return crop.getWorldLocation();
 		}
 		WorldPoint target = runSession.currentNavigationPoint();
 		return target != null ? target

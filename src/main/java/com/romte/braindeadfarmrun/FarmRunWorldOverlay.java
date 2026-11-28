@@ -114,6 +114,18 @@ public class FarmRunWorldOverlay extends Overlay
 			}
 		}
 
+		GameObject crop = patchTracker.cropObjectFor(patch);
+		if (crop != null)
+		{
+			outlineRenderer.drawOutline(crop, OUTLINE_THICKNESS, GUIDE, OUTLINE_FEATHERING);
+			drawActionItem(graphics, crop.getClickbox(), crop.getLocalLocation());
+			if (showArrow)
+			{
+				drawArrowOverObject(graphics, crop);
+			}
+			return null;
+		}
+
 		WorldPoint target = runSession.currentNavigationPoint();
 		LocalPoint local = target == null ? null
 			: LocalPoint.fromWorld(client.getTopLevelWorldView(), target);
