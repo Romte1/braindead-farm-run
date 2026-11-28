@@ -33,6 +33,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
 import net.runelite.api.ObjectComposition;
+import net.runelite.api.Player;
 import net.runelite.api.Point;
 import net.runelite.api.Tile;
 import net.runelite.api.TileObject;
@@ -194,7 +195,16 @@ public class PatchTracker
 		}
 		if (patchAreaMisses.contains(patch.getId()))
 		{
-			return null;
+			Player player = client.getLocalPlayer();
+			if (player == null || player.getWorldLocation() == null
+				|| distance(player.getWorldLocation().getX(), player.getWorldLocation().getY(),
+					patch.getX(), patch.getY()) > 16)
+			{
+				return null;
+			}
+			// The first scan may have run before the scene finished loading. Retry once the
+			// player is close enough for the patch objects to be present.
+			patchAreaMisses.remove(patch.getId());
 		}
 		WorldView worldView = client.getTopLevelWorldView();
 		if (worldView == null || worldView.getScene() == null)
@@ -330,6 +340,32 @@ public class PatchTracker
 		return Math.max(dx, dy);
 	}
 
+	private GameObject trackedVarbitObjectFor(PatchDefinition patch, int compareX, int compareY)
+	{
+		GameObject best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (Map.Entry<GameObject, TrackedObject> entry : tracked.entrySet())
+		{
+			if (!entry.getValue().patch.getId().equals(patch.getId()))
+			{
+				continue;
+			}
+			GameObject object = entry.getKey();
+			WorldPoint location = object.getWorldLocation();
+			if (location == null || location.getPlane() != patch.getPlane())
+			{
+				continue;
+			}
+			int distance = distance(location.getX(), location.getY(), compareX, compareY);
+			if (distance < bestDistance)
+			{
+				best = object;
+				bestDistance = distance;
+			}
+		}
+		return best;
+	}
+
 	private static boolean isPatchArea(PatchType type, String name)
 	{
 		String lower = name.toLowerCase(Locale.ROOT);
@@ -372,7 +408,7 @@ public class PatchTracker
 		int compareY = leprechaunPoint == null ? patch.getY() : leprechaunPoint.getY();
 		Rectangle area = patchAreaFor(patch);
 		WorldPoint best = null;
-		if (area != null)
+		if (area != null && (area.width > 1 || area.height > 1))
 		{
 			int bestDistance = Integer.MAX_VALUE;
 			for (int x = area.x; x < area.x + area.width; x++)
@@ -390,7 +426,12 @@ public class PatchTracker
 		}
 		if (best == null)
 		{
-			best = new WorldPoint(patch.getX(), patch.getY(), patch.getPlane());
+			// The tracked varbit objects include the individual patch/crop tiles. Pick the
+			// one nearest the leprechaun instead of the tile nearest the static coordinate.
+			GameObject object = trackedVarbitObjectFor(patch, compareX, compareY);
+			best = object == null
+				? new WorldPoint(patch.getX(), patch.getY(), patch.getPlane())
+				: object.getWorldLocation();
 		}
 		log.debug("Target tile for {}: {} area={} leprechaun={} at {}",
 			patch.getId(), best, area, leprechaun == null ? "none" : leprechaun.getName(),
