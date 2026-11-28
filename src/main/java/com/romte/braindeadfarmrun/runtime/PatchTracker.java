@@ -356,7 +356,7 @@ public class PatchTracker
 			{
 				continue;
 			}
-			int distance = distance(location.getX(), location.getY(), compareX, compareY);
+			int distance = distanceSquared(location.getX(), location.getY(), compareX, compareY);
 			if (distance < bestDistance)
 			{
 				best = object;
@@ -415,7 +415,7 @@ public class PatchTracker
 			{
 				for (int y = area.y; y < area.y + area.height; y++)
 				{
-					int distance = distance(x, y, compareX, compareY);
+					int distance = distanceSquared(x, y, compareX, compareY);
 					if (distance < bestDistance)
 					{
 						bestDistance = distance;
@@ -614,6 +614,13 @@ public class PatchTracker
 	private static int distance(int x1, int y1, int x2, int y2)
 	{
 		return Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2));
+	}
+
+	private static int distanceSquared(int x1, int y1, int x2, int y2)
+	{
+		int dx = x1 - x2;
+		int dy = y1 - y2;
+		return dx * dx + dy * dy;
 	}
 
 	@Subscribe
