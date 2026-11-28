@@ -418,7 +418,7 @@ public class PatchTracker
 		List<WorldPoint> cropTiles = new ArrayList<>();
 		WorldPoint patchTile = null;
 		int bestDistance = Integer.MAX_VALUE;
-		GameObject cropObject = cropObjectFor(patch);
+		GameObject cropObject = displayObjectFor(patch);
 		if (cropObject != null)
 		{
 			Point min = cropObject.getSceneMinLocation();
@@ -506,57 +506,51 @@ public class PatchTracker
 			&& collisionMaps[plane] != null ? collisionMaps[plane].getFlags() : null;
 		int baseX = worldView.getBaseX();
 		int baseY = worldView.getBaseY();
+		int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
 		WorldPoint best = null;
 		int bestDistance = Integer.MAX_VALUE;
-		for (int dx = -1; dx <= 1; dx++)
+		for (int[] direction : directions)
 		{
-			for (int dy = -1; dy <= 1; dy++)
+			int worldX = patchTile.getX() + direction[0];
+			int worldY = patchTile.getY() + direction[1];
+			if (worldX == leprechaunPointX(leprechaunPoint) && worldY == leprechaunPointY(leprechaunPoint))
 			{
-				if (dx == 0 && dy == 0)
+				continue;
+			}
+			if (area != null && worldX >= area.x && worldX < area.x + area.width
+				&& worldY >= area.y && worldY < area.y + area.height)
+			{
+				continue;
+			}
+			boolean crop = false;
+			for (WorldPoint tile : cropTiles)
+			{
+				if (tile.getX() == worldX && tile.getY() == worldY)
 				{
-					continue;
+					crop = true;
+					break;
 				}
-				int worldX = patchTile.getX() + dx;
-				int worldY = patchTile.getY() + dy;
-				if (worldX == leprechaunPointX(leprechaunPoint) && worldY == leprechaunPointY(leprechaunPoint))
-				{
-					continue;
-				}
-				if (area != null && worldX >= area.x && worldX < area.x + area.width
-					&& worldY >= area.y && worldY < area.y + area.height)
-				{
-					continue;
-				}
-				boolean crop = false;
-				for (WorldPoint tile : cropTiles)
-				{
-					if (tile.getX() == worldX && tile.getY() == worldY)
-					{
-						crop = true;
-						break;
-					}
-				}
-				if (crop)
-				{
-					continue;
-				}
-				int sceneX = worldX - baseX;
-				int sceneY = worldY - baseY;
-				if (sceneX < 0 || sceneY < 0 || sceneX >= Constants.SCENE_SIZE
-					|| sceneY >= Constants.SCENE_SIZE)
-				{
-					continue;
-				}
-				if (flags != null && (flags[sceneX][sceneY] & CollisionDataFlag.BLOCK_MOVEMENT_FULL) != 0)
-				{
-					continue;
-				}
-				int distance = distanceSquared(worldX, worldY, compareX, compareY);
-				if (distance < bestDistance)
-				{
-					bestDistance = distance;
-					best = new WorldPoint(worldX, worldY, plane);
-				}
+			}
+			if (crop)
+			{
+				continue;
+			}
+			int sceneX = worldX - baseX;
+			int sceneY = worldY - baseY;
+			if (sceneX < 0 || sceneY < 0 || sceneX >= Constants.SCENE_SIZE
+				|| sceneY >= Constants.SCENE_SIZE)
+			{
+				continue;
+			}
+			if (flags != null && (flags[sceneX][sceneY] & CollisionDataFlag.BLOCK_MOVEMENT_FULL) != 0)
+			{
+				continue;
+			}
+			int distance = distanceSquared(worldX, worldY, compareX, compareY);
+			if (distance < bestDistance)
+			{
+				bestDistance = distance;
+				best = new WorldPoint(worldX, worldY, plane);
 			}
 		}
 		return best == null ? patchTile : best;
@@ -570,6 +564,41 @@ public class PatchTracker
 	private static int leprechaunPointY(WorldPoint point)
 	{
 		return point == null ? Integer.MIN_VALUE : point.getY();
+	}
+
+	/**
+	 * Object the guide should outline: the crop if it can be identified, otherwise the tracked
+	 * farming object for the patch, whichever is closest to the leprechaun/player.
+	 */
+	public GameObject displayObjectFor(PatchDefinition patch)
+	{
+		if (patch == null)
+		{
+			return null;
+		}
+		NPC leprechaun = toolLeprechaunFor(patch);
+		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
+		Player player = client.getLocalPlayer();
+		WorldPoint playerPoint = player == null ? null : player.getWorldLocation();
+		int compareX = leprechaunPoint != null ? leprechaunPoint.getX()
+			: playerPoint != null ? playerPoint.getX() : patch.getX();
+		int compareY = leprechaunPoint != null ? leprechaunPoint.getY()
+			: playerPoint != null ? playerPoint.getY() : patch.getY();
+		GameObject crop = cropObjectFor(patch);
+		GameObject tracked = trackedVarbitObjectFor(patch, compareX, compareY);
+		if (crop == null)
+		{
+			return tracked;
+		}
+		if (tracked == null)
+		{
+			return crop;
+		}
+		WorldPoint cropPoint = crop.getWorldLocation();
+		WorldPoint trackedPoint = tracked.getWorldLocation();
+		return distanceSquared(cropPoint.getX(), cropPoint.getY(), compareX, compareY)
+			<= distanceSquared(trackedPoint.getX(), trackedPoint.getY(), compareX, compareY)
+			? crop : tracked;
 	}
 
 	/**

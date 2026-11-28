@@ -66,7 +66,7 @@ public class FarmRunMinimapOverlay extends Overlay
 				return farmer.getWorldLocation();
 			}
 		}
-		GameObject crop = patchTracker.cropObjectFor(patch);
+		GameObject crop = patchTracker.displayObjectFor(patch);
 		if (crop != null && crop.getWorldLocation() != null)
 		{
 			return crop.getWorldLocation();

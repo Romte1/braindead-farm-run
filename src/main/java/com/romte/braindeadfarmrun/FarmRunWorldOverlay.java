@@ -114,7 +114,7 @@ public class FarmRunWorldOverlay extends Overlay
 			}
 		}
 
-		GameObject crop = patchTracker.cropObjectFor(patch);
+		GameObject crop = patchTracker.displayObjectFor(patch);
 		if (crop != null)
 		{
 			outlineRenderer.drawOutline(crop, OUTLINE_THICKNESS, GUIDE, OUTLINE_FEATHERING);
