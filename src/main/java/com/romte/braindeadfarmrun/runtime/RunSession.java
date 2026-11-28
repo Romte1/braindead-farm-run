@@ -562,9 +562,9 @@ public class RunSession
 		{
 			return;
 		}
-		PatchState before = patchTracker.snapshot().get(target.getId());
+		PatchState before = patchTracker.stateFor(target);
 		patchTracker.refresh(target);
-		PatchState after = patchTracker.snapshot().get(target.getId());
+		PatchState after = patchTracker.stateFor(target);
 		if (before == null ? after == null : before.equals(after))
 		{
 			return;
@@ -699,7 +699,10 @@ public class RunSession
 		List<PatchDefinition> current = route;
 		for (int i = from; i < current.size(); i++)
 		{
-			WorldPoint target = navigationPoint(current.get(i));
+			// Only the active stop needs its precise standing tile. The remaining legs are
+			// supply-planning hints and can use the static patch coordinate without scanning
+			// the scene for every stop.
+			WorldPoint target = i == index ? navigationPoint(current.get(i)) : point(current.get(i));
 			shortestPath.query(i, legStart, target);
 			legStart = target;
 		}

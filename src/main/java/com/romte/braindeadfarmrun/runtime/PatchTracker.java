@@ -79,6 +79,8 @@ public class PatchTracker
 	private final Set<String> patchAreaMisses = new HashSet<>();
 	private final Map<String, GameObject> cropTargets = new HashMap<>();
 	private final Set<String> cropTargetMisses = new HashSet<>();
+	private final Map<String, GameObject> displayTargets = new HashMap<>();
+	private final Set<String> displayTargetMisses = new HashSet<>();
 	private final Set<NPC> farmers = new HashSet<>();
 	private final Set<NPC> leprechauns = new HashSet<>();
 	private final Set<Integer> farmingVarbits = new HashSet<>();
@@ -122,6 +124,8 @@ public class PatchTracker
 		patchAreaMisses.clear();
 		cropTargets.clear();
 		cropTargetMisses.clear();
+		displayTargets.clear();
+		displayTargetMisses.clear();
 		farmers.clear();
 		leprechauns.clear();
 		dirty = false;
@@ -131,6 +135,12 @@ public class PatchTracker
 	public Map<String, PatchState> snapshot()
 	{
 		return Collections.unmodifiableMap(new HashMap<>(states));
+	}
+
+	/** Current state of one patch without copying the whole map. */
+	public PatchState stateFor(PatchDefinition patch)
+	{
+		return patch == null ? null : states.get(patch.getId());
 	}
 
 	/** Time Tracking stores whether the farmer is protecting this patch. */
@@ -181,6 +191,8 @@ public class PatchTracker
 			observedAt.put(patch.getId(), now.toEpochMilli());
 			cropTargets.remove(patch.getId());
 			cropTargetMisses.remove(patch.getId());
+			displayTargets.remove(patch.getId());
+			displayTargetMisses.remove(patch.getId());
 			dirty = true;
 		}
 	}
@@ -414,11 +426,11 @@ public class PatchTracker
 		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
 		int compareX = leprechaunPoint == null ? patch.getX() : leprechaunPoint.getX();
 		int compareY = leprechaunPoint == null ? patch.getY() : leprechaunPoint.getY();
-		Rectangle area = patchAreaFor(patch);
+		GameObject cropObject = displayObjectFor(patch);
+		Rectangle area = cropObject == null ? patchAreaFor(patch) : null;
 		List<WorldPoint> cropTiles = new ArrayList<>();
 		WorldPoint patchTile = null;
 		int bestDistance = Integer.MAX_VALUE;
-		GameObject cropObject = displayObjectFor(patch);
 		if (cropObject != null)
 		{
 			Point min = cropObject.getSceneMinLocation();
@@ -513,7 +525,8 @@ public class PatchTracker
 		{
 			int worldX = patchTile.getX() + direction[0];
 			int worldY = patchTile.getY() + direction[1];
-			if (worldX == leprechaunPointX(leprechaunPoint) && worldY == leprechaunPointY(leprechaunPoint))
+			if (leprechaunPoint != null && worldX == leprechaunPoint.getX()
+				&& worldY == leprechaunPoint.getY())
 			{
 				continue;
 			}
@@ -556,16 +569,6 @@ public class PatchTracker
 		return best == null ? patchTile : best;
 	}
 
-	private static int leprechaunPointX(WorldPoint point)
-	{
-		return point == null ? Integer.MIN_VALUE : point.getX();
-	}
-
-	private static int leprechaunPointY(WorldPoint point)
-	{
-		return point == null ? Integer.MIN_VALUE : point.getY();
-	}
-
 	/**
 	 * Object the guide should outline: the crop if it can be identified, otherwise the tracked
 	 * farming object for the patch, whichever is closest to the leprechaun/player.
@@ -575,6 +578,22 @@ public class PatchTracker
 		if (patch == null)
 		{
 			return null;
+		}
+		GameObject cached = displayTargets.get(patch.getId());
+		if (cached != null)
+		{
+			return cached;
+		}
+		if (displayTargetMisses.contains(patch.getId()))
+		{
+			Player player = client.getLocalPlayer();
+			if (player == null || player.getWorldLocation() == null
+				|| distance(player.getWorldLocation().getX(), player.getWorldLocation().getY(),
+					patch.getX(), patch.getY()) > 16)
+			{
+				return null;
+			}
+			displayTargetMisses.remove(patch.getId());
 		}
 		NPC leprechaun = toolLeprechaunFor(patch);
 		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
@@ -588,17 +607,28 @@ public class PatchTracker
 		GameObject tracked = trackedVarbitObjectFor(patch, compareX, compareY);
 		if (crop == null)
 		{
+			if (tracked == null)
+			{
+				displayTargetMisses.add(patch.getId());
+			}
+			else
+			{
+				displayTargets.put(patch.getId(), tracked);
+			}
 			return tracked;
 		}
 		if (tracked == null)
 		{
+			displayTargets.put(patch.getId(), crop);
 			return crop;
 		}
 		WorldPoint cropPoint = crop.getWorldLocation();
 		WorldPoint trackedPoint = tracked.getWorldLocation();
-		return distanceSquared(cropPoint.getX(), cropPoint.getY(), compareX, compareY)
+		GameObject result = distanceSquared(cropPoint.getX(), cropPoint.getY(), compareX, compareY)
 			<= distanceSquared(trackedPoint.getX(), trackedPoint.getY(), compareX, compareY)
 			? crop : tracked;
+		displayTargets.put(patch.getId(), result);
+		return result;
 	}
 
 	/**
@@ -1082,6 +1112,7 @@ public class PatchTracker
 		GameObject object = event.getGameObject();
 		tracked.remove(object);
 		cropTargets.values().removeIf(cached -> cached == object);
+		displayTargets.values().removeIf(cached -> cached == object);
 	}
 
 	@Subscribe
@@ -1120,6 +1151,8 @@ public class PatchTracker
 				patchAreaMisses.clear();
 				cropTargets.clear();
 				cropTargetMisses.clear();
+				displayTargets.clear();
+				displayTargetMisses.clear();
 				farmers.clear();
 				leprechauns.clear();
 				states.clear();
@@ -1131,6 +1164,8 @@ public class PatchTracker
 				patchAreaMisses.clear();
 				cropTargets.clear();
 				cropTargetMisses.clear();
+				displayTargets.clear();
+				displayTargetMisses.clear();
 				farmers.clear();
 				leprechauns.clear();
 				break;
@@ -1158,6 +1193,8 @@ public class PatchTracker
 		observedAt.put(patch.getId(), now.toEpochMilli());
 		cropTargets.remove(patch.getId());
 		cropTargetMisses.remove(patch.getId());
+		displayTargets.remove(patch.getId());
+		displayTargetMisses.remove(patch.getId());
 		dirty = true;
 	}
 
