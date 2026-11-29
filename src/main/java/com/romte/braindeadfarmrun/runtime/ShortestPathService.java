@@ -27,6 +27,8 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginManager;
 import net.runelite.http.api.item.ItemPrice;
 
 /**
@@ -37,6 +39,7 @@ import net.runelite.http.api.item.ItemPrice;
 public class ShortestPathService
 {
 	private static final String NAMESPACE = "shortestpath";
+	private static final String PLUGIN_CLASS = "shortestpath.ShortestPathPlugin";
 	private static final String ID_PREFIX = "braindead-";
 	private static final int SPELLBOOK_STANDARD = 0;
 	private static final int SPELLBOOK_ANCIENT = 1;
@@ -47,18 +50,36 @@ public class ShortestPathService
 	private final Client client;
 	private final ConfigManager configManager;
 	private final ItemManager itemManager;
+	private final PluginManager pluginManager;
 	private final Map<String, QueryResult> results = new ConcurrentHashMap<>();
 	private final Map<String, int[]> itemIdCache = new ConcurrentHashMap<>();
 	private volatile int resultVersion;
 
 	@Inject
 	ShortestPathService(EventBus eventBus, Client client, ConfigManager configManager,
-		ItemManager itemManager)
+		ItemManager itemManager, PluginManager pluginManager)
 	{
 		this.eventBus = eventBus;
 		this.client = client;
 		this.configManager = configManager;
 		this.itemManager = itemManager;
+		this.pluginManager = pluginManager;
+	}
+
+	/**
+	 * Called only from the START RUN click. Do not turn this into a periodic check.
+	 */
+	public boolean isInstalled()
+	{
+		for (Plugin plugin : pluginManager.getPlugins())
+		{
+			if (PLUGIN_CLASS.equals(plugin.getClass().getName())
+				&& pluginManager.isPluginActive(plugin))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

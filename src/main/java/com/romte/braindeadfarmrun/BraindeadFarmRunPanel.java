@@ -56,11 +56,15 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private static final Color MUTED = new Color(160, 160, 160);
 	private static final Color WARNING = new Color(255, 152, 0);
 	private static final Color LINE = new Color(70, 70, 70);
+	private static final String BANK_WARNING = "To start, open your bank first.";
+	private static final String SHORTEST_PATH_WARNING = "Shortest Path Plugin required!";
 
 	private final RunSession session;
 	private final BraindeadFarmRunConfig config;
 	private final ConfigManager configManager;
 	private final BooleanSupplier bankKnown;
+	private final BooleanSupplier shortestPathAvailable;
+	private boolean shortestPathRequired;
 	private final CardLayout cards = new CardLayout();
 	private final JPanel root = new JPanel(cards);
 	private final JPanel setup = new JPanel();
@@ -86,7 +90,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private final JLabel status = new JLabel();
 	private Font bankWarningBase;
 	private float bankWarningSize = 13f;
-	private final JLabel bankWarning = new JLabel("To start, open your bank first.");
+	private final JLabel bankWarning = new JLabel(BANK_WARNING);
 	private final JTextArea runWarning = new JTextArea();
 	private final JTextArea runText = new JTextArea();
 	private String lastWarningText;
@@ -95,13 +99,15 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private boolean wasRun;
 
 	BraindeadFarmRunPanel(RunSession session, BraindeadFarmRunConfig config,
-		ConfigManager configManager, BooleanSupplier bankKnown)
+		ConfigManager configManager, BooleanSupplier bankKnown,
+		BooleanSupplier shortestPathAvailable)
 	{
 		super(false);
 		this.session = session;
 		this.config = config;
 		this.configManager = configManager;
 		this.bankKnown = bankKnown;
+		this.shortestPathAvailable = shortestPathAvailable;
 		bottomless.setSelected(config.bottomlessCompostBucket());
 		payTrees.setSelected(config.payProtectionTrees());
 		payFruitTrees.setSelected(config.payProtectionFruitTrees());
@@ -481,6 +487,16 @@ class BraindeadFarmRunPanel extends PluginPanel
 			session.stop();
 			return;
 		}
+		if (!shortestPathAvailable.getAsBoolean())
+		{
+			shortestPathRequired = true;
+			bankWarning.setText(SHORTEST_PATH_WARNING);
+			bankWarning.setVisible(true);
+			setStatus("");
+			return;
+		}
+		shortestPathRequired = false;
+		bankWarning.setText(BANK_WARNING);
 		if (!bankKnown.getAsBoolean())
 		{
 			return;
@@ -604,7 +620,12 @@ class BraindeadFarmRunPanel extends PluginPanel
 			boolean active = session.isActive();
 			boolean preparing = session.isPreparing();
 			boolean known = bankKnown.getAsBoolean();
-			bankWarning.setVisible(!known);
+			String warningText = shortestPathRequired ? SHORTEST_PATH_WARNING : BANK_WARNING;
+			if (!warningText.equals(bankWarning.getText()))
+			{
+				bankWarning.setText(warningText);
+			}
+			bankWarning.setVisible(shortestPathRequired || !known);
 			boolean showRun = active && !preparing;
 			if (showRun != wasRun)
 			{

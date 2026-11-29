@@ -132,7 +132,7 @@ public class BraindeadFarmRunPlugin extends Plugin
 		clientThread.invokeLater(supplyPlanner::refreshQuestState);
 
 		panel = new BraindeadFarmRunPanel(runSession, config, configManager,
-			bankTab::isBankKnown);
+			bankTab::isBankKnown, shortestPathService::isInstalled);
 		navButton = NavigationButton.builder()
 			.tooltip("Braindead Farm Run")
 			.icon(ImageUtil.loadImageResource(BraindeadFarmRunPlugin.class, "icon.png"))
