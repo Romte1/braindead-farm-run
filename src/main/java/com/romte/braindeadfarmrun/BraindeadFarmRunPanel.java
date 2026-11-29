@@ -25,7 +25,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
@@ -85,7 +84,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private Font bankWarningBase;
 	private float bankWarningSize = 13f;
 	private final JLabel bankWarning = new JLabel("To start, open your bank first.");
-	private final JLabel runWarning = new JLabel();
+	private final JTextArea runWarning = new JTextArea();
 	private final JTextArea runText = new JTextArea();
 	private String lastWarningText;
 	private final Timer preparingTimer = new Timer(300, event -> animatePreparing());
@@ -287,39 +286,30 @@ class BraindeadFarmRunPanel extends PluginPanel
 		run.setOpaque(false);
 		run.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-		JPanel header = new JPanel();
-		header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+		JPanel header = new JPanel(new BorderLayout());
 		header.setOpaque(false);
-		header.setAlignmentX(Component.LEFT_ALIGNMENT);
 
 		JLabel title = new JLabel("Run in progress");
-		title.setAlignmentX(Component.LEFT_ALIGNMENT);
 		title.setForeground(Color.WHITE);
 		title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
-		header.add(title);
-		header.add(Box.createVerticalStrut(10));
+		title.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+		header.add(title, BorderLayout.NORTH);
 
-		runWarning.setOpaque(false);
+		runWarning.setEditable(false);
 		runWarning.setFocusable(false);
+		runWarning.setOpaque(false);
+		runWarning.setLineWrap(true);
+		runWarning.setWrapStyleWord(true);
+		runWarning.setRows(3);
 		runWarning.setForeground(WARNING);
 		runWarning.setFont(runWarning.getFont().deriveFont(Font.BOLD, 13f));
-		runWarning.setHorizontalAlignment(SwingConstants.LEFT);
-		runWarning.setVerticalAlignment(SwingConstants.TOP);
-		runWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
-		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
+		runWarning.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
 		runWarning.setVisible(false);
-
-		JPanel warningRow = new JPanel(new BorderLayout());
-		warningRow.setOpaque(false);
-		warningRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-		warningRow.setPreferredSize(new Dimension(180, 64));
-		warningRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
-		warningRow.add(runWarning, BorderLayout.CENTER);
-		header.add(warningRow);
+		header.add(runWarning, BorderLayout.CENTER);
 
 		styleButton(stopButton, STOP, STOP_BORDER);
 		stopButton.addActionListener(event -> session.stop());
-		header.add(centeredRow(stopButton));
+		header.add(centeredRow(stopButton), BorderLayout.SOUTH);
 		run.add(header, BorderLayout.NORTH);
 
 		runText.setEditable(false);
@@ -679,9 +669,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 		if (!Objects.equals(displayWarning, lastWarningText))
 		{
 			lastWarningText = displayWarning;
-			runWarning.setText(displayWarning == null ? ""
-				: "<html><div style='width:180px;'>" + displayWarning.replace("\n", "<br>")
-					+ "</div></html>");
+			runWarning.setText(displayWarning == null ? "" : displayWarning);
 		}
 		runWarning.setVisible(displayWarning != null);
 
