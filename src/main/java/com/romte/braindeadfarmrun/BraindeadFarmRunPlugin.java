@@ -7,9 +7,6 @@ import com.romte.braindeadfarmrun.bank.SupplyPlanner;
 import com.romte.braindeadfarmrun.runtime.PatchTracker;
 import com.romte.braindeadfarmrun.runtime.RunSession;
 import com.romte.braindeadfarmrun.runtime.ShortestPathService;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
 import java.util.List;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +35,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.ImageUtil;
 
 @Slf4j
 @PluginDescriptor(
@@ -139,7 +137,7 @@ public class BraindeadFarmRunPlugin extends Plugin
 			bankTab::isBankKnown);
 		navButton = NavigationButton.builder()
 			.tooltip("Braindead Farm Run")
-			.icon(createIcon())
+			.icon(ImageUtil.loadImageResource(BraindeadFarmRunPlugin.class, "icon.png"))
 			.priority(7)
 			.panel(panel)
 			.build();
@@ -366,16 +364,4 @@ public class BraindeadFarmRunPlugin extends Plugin
 		return configManager.getConfig(BraindeadFarmRunConfig.class);
 	}
 
-	private static BufferedImage createIcon()
-	{
-		BufferedImage icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D graphics = icon.createGraphics();
-		graphics.setColor(new Color(76, 175, 80));
-		graphics.fillRoundRect(1, 1, 14, 14, 4, 4);
-		graphics.setColor(new Color(27, 94, 32));
-		graphics.fillRect(4, 5, 8, 2);
-		graphics.fillRect(4, 9, 8, 2);
-		graphics.dispose();
-		return icon;
-	}
 }
