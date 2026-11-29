@@ -85,8 +85,9 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private Font bankWarningBase;
 	private float bankWarningSize = 13f;
 	private final JLabel bankWarning = new JLabel("To start, open your bank first.");
-	private final JTextArea runWarning = new JTextArea();
+	private final JLabel runWarning = new JLabel();
 	private final JTextArea runText = new JTextArea();
+	private String lastWarningText;
 	private final Timer preparingTimer = new Timer(300, event -> animatePreparing());
 	private int preparingDots;
 	private boolean wasRun;
@@ -298,26 +299,21 @@ class BraindeadFarmRunPanel extends PluginPanel
 		header.add(title);
 		header.add(Box.createVerticalStrut(10));
 
-		runWarning.setEditable(false);
 		runWarning.setOpaque(false);
 		runWarning.setFocusable(false);
-		runWarning.setMargin(new Insets(0, 0, 0, 0));
 		runWarning.setForeground(WARNING);
 		runWarning.setFont(runWarning.getFont().deriveFont(Font.BOLD, 13f));
-		runWarning.setLineWrap(true);
-		runWarning.setWrapStyleWord(true);
-		runWarning.setRows(3);
-		runWarning.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+		runWarning.setHorizontalAlignment(SwingConstants.LEFT);
+		runWarning.setVerticalAlignment(SwingConstants.TOP);
 		runWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
-		runWarning.setPreferredSize(new Dimension(1, 60));
-		runWarning.setMinimumSize(new Dimension(0, 60));
-		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
 		runWarning.setVisible(false);
 
 		JPanel warningRow = new JPanel(new BorderLayout());
 		warningRow.setOpaque(false);
 		warningRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-		warningRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+		warningRow.setPreferredSize(new Dimension(180, 64));
+		warningRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
 		warningRow.add(runWarning, BorderLayout.CENTER);
 		header.add(warningRow);
 
@@ -680,9 +676,12 @@ class BraindeadFarmRunPanel extends PluginPanel
 			}
 		}
 		String displayWarning = warning == null ? null : warning.toUpperCase(Locale.ROOT);
-		if (!Objects.equals(displayWarning, runWarning.getText()))
+		if (!Objects.equals(displayWarning, lastWarningText))
 		{
-			runWarning.setText(displayWarning == null ? "" : displayWarning);
+			lastWarningText = displayWarning;
+			runWarning.setText(displayWarning == null ? ""
+				: "<html><div style='width:180px;'>" + displayWarning.replace("\n", "<br>")
+					+ "</div></html>");
 		}
 		runWarning.setVisible(displayWarning != null);
 
