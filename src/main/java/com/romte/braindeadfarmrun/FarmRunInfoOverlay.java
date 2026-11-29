@@ -1,7 +1,6 @@
 package com.romte.braindeadfarmrun;
 
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
-import com.romte.braindeadfarmrun.runtime.Perf;
 import com.romte.braindeadfarmrun.runtime.RunSession;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -42,15 +41,7 @@ public class FarmRunInfoOverlay extends OverlayPanel
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		long started = Perf.start();
-		try
-		{
-			return renderOverlay(graphics);
-		}
-		finally
-		{
-			Perf.slow("FarmRunInfoOverlay.render", started, 2);
-		}
+		return renderOverlay(graphics);
 	}
 
 	private Dimension renderOverlay(Graphics2D graphics)

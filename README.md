@@ -57,8 +57,8 @@ On Windows:
 
 The plugin uses the `braindeadfarmrun` config group. The sidebar controls the run types, the
 seed or sapling for each type, and paid protection. RuneLite's plugin settings control Time
-Tracking imports, the bottomless compost bucket and debug logging. Shortest Path is optional;
-when it is installed, the plugin can send each stop to it.
+Tracking imports and the bottomless compost bucket. Shortest Path is optional; when it is
+installed, the plugin can send each stop to it.
 
 Runs that need more than 28 inventory slots are split into two parts. The first bank tab holds
 only the supplies for part one; after the bank stop, the tab shows only the remaining supplies

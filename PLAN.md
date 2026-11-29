@@ -69,7 +69,7 @@ Sacados de `AGENTS.md` y de los problemas reales del plugin anterior:
 - Solo OkHttp y el `Gson` inyectado; no añadir dependencias transitivas de RuneLite.
 - Seguimiento de objetos/NPCs por eventos de spawn/despawn, no escaneando la escena.
 - Overlays pequeños y sin asignaciones innecesarias por frame.
-- `log.debug()` para diagnóstico; INFO solo para arranque/parada o eventos raros.
+- Logging solo para diagnóstico; INFO solo para arranque/parada o eventos raros.
 - Limpieza total en `shutDown()`: overlays, listeners, suscripciones, ejecutores.
 - No mezclar reformateos masivos con cambios funcionales.
 - Cumplir las restricciones del Plugin Hub (ver §14).
@@ -266,7 +266,7 @@ son inmutables y se capturan en el hilo del cliente. El planner nunca ve `Client
 - Debounce (p. ej. 200–300 ms) para no recalcular en cada evento.
 - Cancelación de planes obsoletos con un número de generación.
 - Resultado aplicado en el hilo del cliente.
-- Si el cálculo falla, se conserva el último plan válido y se registra en `debug`.
+- Si el cálculo falla, se conserva el último plan válido.
 
 ### 8.4. Seguimiento de patches
 
@@ -373,7 +373,6 @@ Secciones: `Run`, `Route`, `Supplies`, `Bank`, `UI`, `Notifications`, `Advanced`
 - Perfiles de run como enum (`HERBS`, `TREES`, `FRUIT_TREES`, `ALLOTMENTS`, `ALL`,
   `CUSTOM`) en vez de booleanos sueltos.
 - Listas de patches/cultivos/teleports deshabilitados como strings parseadas y validadas.
-- Un flag `debug` para logs detallados.
 - No dejar claves muertas ni duplicadas (el plugin viejo tenía `animateBankButton` y
   `bankTabGlow`, `highlightBank` obsoleto, etc.).
 

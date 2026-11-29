@@ -9,7 +9,6 @@ import com.romte.braindeadfarmrun.runtime.RunSession;
 import com.romte.braindeadfarmrun.runtime.ShortestPathService;
 import java.util.List;
 import javax.inject.Inject;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
@@ -37,7 +36,6 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 
-@Slf4j
 @PluginDescriptor(
 	name = "Braindead Farm Run",
 	description = "Plans allotment, herb, tree, fruit tree, calquat, hardwood and seaweed runs: what to bring, where to go and when to return",
@@ -142,7 +140,6 @@ public class BraindeadFarmRunPlugin extends Plugin
 			.panel(panel)
 			.build();
 		clientToolbar.addNavigation(navButton);
-		log.debug("Braindead Farm Run started (debug={})", config.debug());
 	}
 
 	@Override
@@ -167,7 +164,6 @@ public class BraindeadFarmRunPlugin extends Plugin
 		overlayManager.remove(dialogOverlay);
 		bankTab.shutDown();
 		panel = null;
-		log.debug("Braindead Farm Run stopped");
 	}
 
 	@Subscribe

@@ -24,7 +24,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
@@ -44,7 +43,6 @@ import net.runelite.client.game.ItemManager;
  * The active farm run: selected patch types, visit order, and the next stop sent to Shortest
  * Path. The route advances automatically when the player reaches the current patch.
  */
-@Slf4j
 @Singleton
 public class RunSession
 {
@@ -87,7 +85,6 @@ public class RunSession
 	private volatile boolean bankDone;
 	private volatile BankStop bankStop;
 	private WorldPoint lastTarget;
-	private String lastGuideKey;
 
 	@Inject
 	RunSession(Client client, ClientThread clientThread, EventBus eventBus,
@@ -232,12 +229,10 @@ public class RunSession
 
 	private void beginStop()
 	{
-		long started = Perf.start();
 		if (!active || index >= route.size())
 		{
 			guide = null;
 			currentTasks = Collections.emptyList();
-			Perf.slow("RunSession.beginStop(empty)", started, 5);
 			return;
 		}
 		PatchDefinition patch = route.get(index);
@@ -250,26 +245,20 @@ public class RunSession
 			guide.onPayment();
 		}
 		stopNavigationPoint = navigationPoint(patch);
-		log.debug("Navigation target for {}: {}", patch.getId(), stopNavigationPoint);
-		lastGuideKey = null;
 		updateCurrentTasks();
-		Perf.slow("RunSession.beginStop", started, 5);
 	}
 
 	private void updateCurrentTasks()
 	{
-		long started = Perf.start();
 		if (!active || index >= route.size() || guide == null)
 		{
 			currentTasks = Collections.emptyList();
-			Perf.slow("RunSession.updateCurrentTasks(empty)", started, 2);
 			return;
 		}
 		PatchDefinition patch = route.get(index);
 		if (patch.getType() == PatchType.SEAWEED && !atStop)
 		{
 			currentTasks = Collections.unmodifiableList(seaweedApproachTasks());
-			Perf.slow("RunSession.updateCurrentTasks(seaweed)", started, 2);
 			return;
 		}
 		PatchState state = patchTracker.stateFor(patch);
@@ -281,13 +270,6 @@ public class RunSession
 			guide.setPlantItemName(findInventoryPlantItem(patch));
 		}
 		currentTasks = Collections.unmodifiableList(guide.stepLines());
-		String key = guide.phase() + (guide.isFarmerTarget() ? "/farmer" : "/patch");
-		if (!key.equals(lastGuideKey))
-		{
-			lastGuideKey = key;
-			log.debug("Guide target for {}: {}", patch.getDisplayName(), key);
-		}
-		Perf.slow("RunSession.updateCurrentTasks", started, 2);
 	}
 
 	private void advanceStop()
@@ -317,7 +299,6 @@ public class RunSession
 		bankStopPending = true;
 		atStop = false;
 		guide = null;
-		lastGuideKey = null;
 		stopNavigationPoint = bankStopPoint();
 		currentTasks = Collections.unmodifiableList(List.of(
 			"Withdraw the second-part supplies from the bank tab.",
@@ -661,15 +642,7 @@ public class RunSession
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
-		long started = Perf.start();
-		try
-		{
-			handleGameTick();
-		}
-		finally
-		{
-			Perf.slow("RunSession.onGameTick", started, 3);
-		}
+		handleGameTick();
 	}
 
 	private void handleGameTick()
@@ -873,11 +846,6 @@ public class RunSession
 		bankStop = plannedBank;
 		bankDone = plannedSplit < 0;
 		bankStopPending = false;
-		if (isSplitRun())
-		{
-			log.debug("Run split at {} bank={} parts={}+{}", splitIndex, bankStopName(),
-				splitIndex, route.size() - splitIndex);
-		}
 		index = 0;
 		active = true;
 		atStop = false;
@@ -949,7 +917,6 @@ public class RunSession
 		atStop = false;
 		guide = null;
 		stopNavigationPoint = null;
-		lastGuideKey = null;
 		currentTasks = Collections.emptyList();
 		route = Collections.emptyList();
 		index = 0;
@@ -975,7 +942,6 @@ public class RunSession
 		atStop = false;
 		guide = null;
 		stopNavigationPoint = null;
-		lastGuideKey = null;
 		currentTasks = Collections.emptyList();
 		route = Collections.emptyList();
 		index = 0;

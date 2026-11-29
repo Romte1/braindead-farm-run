@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -25,7 +24,6 @@ import net.runelite.client.events.PluginMessage;
  * Uses Shortest Path's public plugin-message API to query the route for each stop and read the
  * transport hints it would use. The query uses the Bank + Inventory teleport-item setting.
  */
-@Slf4j
 @Singleton
 public class ShortestPathService
 {
@@ -63,8 +61,6 @@ public class ShortestPathService
 			includeBank ? "INVENTORY_AND_BANK" : "INVENTORY");
 		overrides.put("includeBankPath", false);
 		String blocked = blockedTabletsForSpellbook();
-		log.debug("Shortest Path spellbook={} includeBank={} blockedTablets={}",
-			client.getVarbitValue(VarbitID.SPELLBOOK), includeBank, blocked);
 		if (!blocked.isEmpty())
 		{
 			String existing = configManager.getConfiguration(NAMESPACE, "blockedTeleportItems");
@@ -249,8 +245,6 @@ public class ShortestPathService
 			}
 		}
 		boolean reached = Boolean.TRUE.equals(data.get("reached"));
-		log.debug("Shortest Path result {} reached={} transports={} missing={}",
-			id, reached, lines.size(), missingItems.size());
 		QueryResult next = new QueryResult(reached, lines, missingItems);
 		QueryResult previous = results.put((String) id, next);
 		if (!next.equals(previous))

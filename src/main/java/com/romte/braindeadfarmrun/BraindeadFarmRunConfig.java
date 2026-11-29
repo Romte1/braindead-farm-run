@@ -155,21 +155,4 @@ public interface BraindeadFarmRunConfig extends Config
 		return SeedSelection.BEST;
 	}
 
-	@ConfigSection(
-		name = "Advanced",
-		description = "Diagnostics and troubleshooting",
-		position = 2
-	)
-	String advancedSection = "advanced";
-
-	@ConfigItem(
-		keyName = "debug",
-		name = "Debug logging",
-		description = "Write detailed diagnostics to the RuneLite log",
-		section = advancedSection
-	)
-	default boolean debug()
-	{
-		return false;
-	}
 }

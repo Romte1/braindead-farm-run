@@ -1,6 +1,5 @@
 package com.romte.braindeadfarmrun.bank;
 
-import com.romte.braindeadfarmrun.runtime.Perf;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,7 +16,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
@@ -50,7 +48,6 @@ import net.runelite.client.util.Text;
  * own headers and labels as children of the bank item container. No Bank Tags tag and no widget
  * moving on every bank rebuild.
  */
-@Slf4j
 @Singleton
 public class BankTab
 {
@@ -325,8 +322,6 @@ public class BankTab
 		{
 			return;
 		}
-		log.debug("Bank tab build finished: active={} runActive={} enabled={}",
-			button.isActive(), runActive, enabled);
 		if (!runActive)
 		{
 			removeAddedWidgets();
@@ -402,7 +397,6 @@ public class BankTab
 	{
 		if (!runActive || layingOut)
 		{
-			log.debug("Bank tab refresh skipped: runActive={} layingOut={}", runActive, layingOut);
 			return;
 		}
 		computePlanIfDirty();
@@ -443,10 +437,7 @@ public class BankTab
 			{
 				return;
 			}
-			log.debug("Bank tab plan computation starting");
-			long started = Perf.start();
 			List<BankSupplyLine> computed = plan.get();
-			Perf.slow("BankTab.plan", started, 10);
 			if (computed == null)
 			{
 				return; // route results are still arriving
@@ -466,16 +457,12 @@ public class BankTab
 			wearItemIds = Collections.unmodifiableSet(wearIds);
 			planDirty = false;
 			planComputed = true;
-			log.debug("Bank tab plan computed: {} lines", cachedPlan.size());
 			refresh();
 		});
 	}
 
 	private void layOut(Widget itemContainer, Widget[] itemWidgets, List<BankSupplyLine> lines)
 	{
-		log.debug("Bank tab layout starting: planned={} children={} dynamic={}", lines.size(),
-			itemContainer.getChildren() == null ? -1 : itemContainer.getChildren().length,
-			itemWidgets == null ? -1 : itemWidgets.length);
 		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
 		if (bank == null)
 		{
@@ -568,8 +555,6 @@ public class BankTab
 			}
 		}
 
-		log.debug("Bank tab layout sections done: equip={} inventory={} rest={} height={}",
-			equipment.size(), inventoryLines.size(), rest.size(), height);
 		int scrollHeight = Math.max(height, itemContainer.getHeight());
 		itemContainer.setScrollHeight(scrollHeight);
 		int scroll = itemContainer.getScrollY();

@@ -3,7 +3,6 @@ package com.romte.braindeadfarmrun.bank;
 import java.awt.Rectangle;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.ScriptEvent;
@@ -22,7 +21,6 @@ import net.runelite.client.plugins.bank.BankSearch;
  * mechanism Quest Helper and Farm Run Autopilot use: a normal bank-tab button, not a Bank Tags
  * tag.
  */
-@Slf4j
 @Singleton
 class BankTabButton
 {
@@ -82,7 +80,6 @@ class BankTabButton
 		{
 			background.setHidden(true);
 		}
-		log.debug("Bank tab button init active={}", active);
 		background = createGraphic(parent, NAME, TAB_BUTTON, BUTTON_SIZE, BUTTON_X, BUTTON_Y);
 		background.setAction(1, VIEW_TAB);
 		background.setOnOpListener((Object[]) new Object[]{(JavaScriptCallback) this::onClick});
@@ -173,7 +170,6 @@ class BankTabButton
 
 	void onSearchToggled()
 	{
-		log.debug("Bank tab button search toggled active={}", active);
 		if (active)
 		{
 			close();
@@ -216,7 +212,6 @@ class BankTabButton
 			return;
 		}
 		boolean wasActive = active;
-		log.debug("Bank tab button activate wasActive={}", wasActive);
 		background.setSpriteId(TAB_BUTTON_ACTIVE);
 		background.revalidate();
 		active = true;
@@ -231,7 +226,6 @@ class BankTabButton
 
 	private void close()
 	{
-		log.debug("Bank tab button close");
 		active = false;
 		if (background != null)
 		{

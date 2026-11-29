@@ -92,9 +92,6 @@ public class SupplyPlanner
 			client.getVarbitValue(VarbitID.KOUREND_DIARY_EASY_COMPLETE) == 1,
 			client.getVarbitValue(VarbitID.FALADOR_DIARY_ELITE_COMPLETE) == 1,
 			Quest.A_NEW_LEAF.getState(client) == QuestState.FINISHED);
-		log.debug("Quest state: magicSecateurs={} freeProtection: hosidius={} faladorTree={} "
-				+ "guildAllotments={}", magicSecateurs, freeProtection.isHosidius(),
-			freeProtection.isFaladorTree(), freeProtection.isFarmingGuildAllotments());
 	}
 
 	public boolean hasFreeProtection(PatchDefinition patch)
@@ -108,9 +105,6 @@ public class SupplyPlanner
 		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
 		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		log.debug("Supply plan starting: types={} route={} transports={} required={}", types.size(),
-			route.size(), transports.size(), requiredItems.size());
-
 		Map<String, MutableLine> lines = new LinkedHashMap<>();
 		Map<String, Integer> runeNeeds = new LinkedHashMap<>();
 
@@ -124,8 +118,6 @@ public class SupplyPlanner
 
 		int autoweed = client.getVarbitValue(VarbitID.FARMING_BLOCKWEEDS);
 		boolean weeds = hasWeeds(route, states);
-		log.debug("Supply plan rake check: autoweed={} enabled={} weeds={}", autoweed,
-			autoweed == 2, weeds);
 		if (autoweed != 2 || weeds)
 		{
 			add(lines, SupplyGroup.TOOLS, "Rake", 1, new int[]{ItemID.RAKE}, false);
@@ -154,8 +146,6 @@ public class SupplyPlanner
 		}
 		Instant now = Instant.now();
 		addCompost(lines, bank, inventory, worn, plantablePatches(route, states, now));
-		log.debug("Supply plan tools done: {} lines: {}", lines.size(), lines.keySet());
-
 		for (PatchDefinition patch : route)
 		{
 			PatchState state = states.get(patch.getId());
@@ -188,7 +178,6 @@ public class SupplyPlanner
 			}
 		}
 
-		log.debug("Supply plan crops done: {} lines, {} rune needs", lines.size(), runeNeeds.size());
 		for (String transport : transports)
 		{
 			addTransport(transport, lines, runeNeeds);
@@ -197,9 +186,7 @@ public class SupplyPlanner
 		{
 			addRequiredItem(lines, runeNeeds, itemId);
 		}
-		log.debug("Supply plan transports done: {} lines, {} rune needs", lines.size(), runeNeeds.size());
 		planRunes(lines, runeNeeds, bank, inventory, worn);
-		log.debug("Supply plan runes done: {} lines, {} rune needs", lines.size(), runeNeeds.size());
 		for (MutableLine line : lines.values())
 		{
 			if (line.uses > 0)
@@ -221,7 +208,6 @@ public class SupplyPlanner
 			result.add(new BankSupplyLine(line.group, line.name, line.need, have, carried,
 				line.itemIds, where, line.equipmentSlot, wear, line.noted, line.details));
 		}
-		log.debug("Supply plan finished: {} lines", result.size());
 		return result;
 	}
 
@@ -746,7 +732,6 @@ public class SupplyPlanner
 		}
 		if (ids.length == 0)
 		{
-			log.debug("Unresolved travel item: {}", name);
 			return;
 		}
 		String key = SupplyGroup.TRAVEL + ":" + name;
@@ -959,13 +944,10 @@ public class SupplyPlanner
 		{
 			return;
 		}
-		log.debug("planRunes: reading pouch");
 		Map<String, Integer> pouch = readRunePouch();
-		log.debug("planRunes: pouch={}", pouch);
 		int pouchId = pouchItemId(bank, inventory, worn);
 		if (pouchId > 0 && !pouch.isEmpty())
 		{
-			log.debug("planRunes: subtracting pouch");
 			boolean used = subtractPouch(runeNeeds, pouch);
 			if (used)
 			{
@@ -974,24 +956,18 @@ public class SupplyPlanner
 				setDetails(lines, SupplyGroup.TOOLS, name,
 					pouchDetails(pouch, allNeedsMet(runeNeeds)));
 			}
-			log.debug("planRunes: pouch subtracted, needs={}", runeNeeds);
 		}
-		log.debug("planRunes: using bank combinations");
 		useCombinationRunes(lines, runeNeeds, bank, inventory, worn);
-		log.debug("planRunes: combinations done, needs={}", runeNeeds);
 		for (Map.Entry<String, Integer> entry : runeNeeds.entrySet())
 		{
 			addRuneLine(lines, entry.getKey(), entry.getValue());
 		}
-		log.debug("planRunes: finished");
 	}
 
 	private Map<String, Integer> readRunePouch()
 	{
 		Map<String, Integer> runes = new LinkedHashMap<>();
-		log.debug("readRunePouch: reading enum");
 		EnumComposition runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
-		log.debug("readRunePouch: enum={}", runeEnum);
 		if (runeEnum == null)
 		{
 			return runes;
@@ -1000,7 +976,6 @@ public class SupplyPlanner
 		{
 			int quantity = client.getVarbitValue(RUNE_POUCH_QTY_VARBITS[i]);
 			int rune = client.getVarbitValue(RUNE_POUCH_TYPE_VARBITS[i]);
-			log.debug("readRunePouch: slot {} qty={} type={}", i, quantity, rune);
 			if (quantity <= 0 || rune < 0)
 			{
 				continue;
@@ -1244,8 +1219,6 @@ public class SupplyPlanner
 	private void addCompost(Map<String, MutableLine> lines, ItemContainer bank,
 		ItemContainer inventory, ItemContainer worn, int uses)
 	{
-		log.debug("Supply plan compost: uses={} bottomless={}", uses,
-			config.bottomlessCompostBucket());
 		if (uses <= 0)
 		{
 			return;

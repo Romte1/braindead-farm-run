@@ -25,7 +25,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.CollisionData;
 import net.runelite.api.CollisionDataFlag;
@@ -57,7 +56,6 @@ import net.runelite.client.eventbus.Subscribe;
  *
  * <p>All client state is touched on the client thread. The panel reads a concurrent snapshot.</p>
  */
-@Slf4j
 @Singleton
 public class PatchTracker
 {
@@ -173,7 +171,6 @@ public class PatchTracker
 	/** Reads the live varbit for a patch, refreshing state that may have loaded before the scene. */
 	public void refresh(PatchDefinition patch)
 	{
-		long started = Perf.start();
 		if (patch == null)
 		{
 			return;
@@ -193,7 +190,6 @@ public class PatchTracker
 			displayTargetMisses.remove(patch.getId());
 			dirty = true;
 		}
-		Perf.slow("PatchTracker.refresh " + patch.getId(), started, 2);
 	}
 
 	/**
@@ -298,8 +294,6 @@ public class PatchTracker
 		}
 		while (changed);
 		patchAreas.put(patch.getId(), area);
-		log.debug("Patch area for {}: {} (seed={} candidates={})",
-			patch.getId(), area, seed, candidates.size());
 		return area;
 	}
 
@@ -417,7 +411,6 @@ public class PatchTracker
 	 */
 	public WorldPoint targetTileFor(PatchDefinition patch)
 	{
-		long started = Perf.start();
 		if (patch == null)
 		{
 			return null;
@@ -514,10 +507,6 @@ public class PatchTracker
 		}
 		WorldPoint target = adjacentWalkable(patchTile, area, blockedTiles, compareX, compareY,
 			leprechaunPoint);
-		log.debug("Target tile for {}: patchTile={} target={} area={} crops={} leprechaun={} at {}",
-			patch.getId(), patchTile, target, area, blockedTiles.size(),
-			leprechaun == null ? "none" : leprechaun.getName(), leprechaunPoint);
-		Perf.slow("PatchTracker.targetTileFor " + patch.getId(), started, 8);
 		return target;
 	}
 
@@ -772,9 +761,6 @@ public class PatchTracker
 		else
 		{
 			cropTargets.put(patch.getId(), best);
-			log.debug("Crop object for {}: id={} name={} at {} token={}", patch.getId(),
-				best.getId(), client.getObjectDefinition(best.getId()).getName(),
-				best.getWorldLocation(), token);
 		}
 		return best;
 	}
