@@ -2,7 +2,7 @@
 
 A RuneLite plugin for planning and tracking **allotment, herb, tree, fruit tree, calquat, hardwood and seaweed** runs.
 
-> Status: v1.0.0. Core routing, supplies, timers, bank tab and patch guidance are implemented.
+> Status: v1.1.0. Core routing, supplies, timers, bank tab and patch guidance are implemented.
 > See [PLAN.md](PLAN.md) for the roadmap.
 
 ## What it does
@@ -19,7 +19,7 @@ A RuneLite plugin for planning and tracking **allotment, herb, tree, fruit tree,
 - Provide a Farm run tab in the bank with stable placeholders and noted/unnoted labels.
 - Split supply-heavy runs into two parts, with a bank stop showing only the supplies still
   needed for the second part.
-- Optionally send each stop to Shortest Path for a walking line.
+- Send each stop to Shortest Path for a walking line.
 - Route seaweed runs to the Fossil Island bank island, then guide the dive and swim to the
   patches because Shortest Path cannot enter the underwater area.
 
@@ -57,8 +57,9 @@ On Windows:
 
 The plugin uses the `braindeadfarmrun` config group. The sidebar controls the run types, the
 seed or sapling for each type, and paid protection. RuneLite's plugin settings control Time
-Tracking imports and the bottomless compost bucket. Shortest Path is optional; when it is
-installed, the plugin can send each stop to it.
+Tracking imports and the bottomless compost bucket. Shortest Path is required to start a run;
+the plugin checks it when you press **START RUN** and shows a warning if it is missing or
+disabled.
 
 Runs that need more than 28 inventory slots are split into two parts. The first bank tab holds
 only the supplies for part one; after the bank stop, the tab shows only the remaining supplies

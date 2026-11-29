@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0] - 2026-11-29
+
+### Added
+
+- Account-aware patch access filtering for quests, diaries and Farming Guild tiers.
+- Transport-item filtering for teleport lines, including Draynor Manor, Kharedst's memoirs,
+  diary cloaks/rings and other inventory teleports.
+- A **Shortest Path Plugin required!** warning when starting a run without Shortest Path.
+
+### Changed
+
+- Shortest Path is now required to start a run. It is checked only when **START RUN** is pressed.
+- Teleport lines that require an item not in the bank, inventory or equipped gear are hidden.
+
 ## [1.0.0] - 2026-11-29
 
 First public release.
