@@ -53,6 +53,10 @@ public class FarmRunWorldOverlay extends Overlay
 	private final ModelOutlineRenderer outlineRenderer;
 	private final SupplyPlanner supplyPlanner;
 	private final ItemManager itemManager;
+	private String cachedItemName;
+	private int cachedItemId = -1;
+	private int cachedImageId = -1;
+	private BufferedImage cachedImage;
 
 	@Inject
 	FarmRunWorldOverlay(Client client, RunSession runSession, PatchTracker patchTracker,
@@ -255,10 +259,16 @@ public class FarmRunWorldOverlay extends Overlay
 		{
 			return;
 		}
-		BufferedImage image = itemManager.getImage(itemId, 1, false);
-		if (image == null)
+		BufferedImage image = cachedImage;
+		if (cachedImageId != itemId || image == null)
 		{
-			return;
+			image = itemManager.getImage(itemId, 1, false);
+			if (image == null)
+			{
+				return;
+			}
+			cachedImageId = itemId;
+			cachedImage = image;
 		}
 
 		Rectangle bounds = shape == null ? null : shape.getBounds();
@@ -277,6 +287,11 @@ public class FarmRunWorldOverlay extends Overlay
 
 	private int itemIdForName(String name)
 	{
+		if (name.equals(cachedItemName) && cachedItemId > 0)
+		{
+			return cachedItemId;
+		}
+		int resolved = -1;
 		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory != null && inventory.getItems() != null)
 		{
@@ -289,12 +304,22 @@ public class FarmRunWorldOverlay extends Overlay
 				int canonical = itemManager.canonicalize(item.getId());
 				if (name.equalsIgnoreCase(itemManager.getItemComposition(canonical).getName()))
 				{
-					return canonical;
+					resolved = canonical;
+					break;
 				}
 			}
 		}
-		int[] ids = supplyPlanner.itemIdsFor(name);
-		return ids.length == 0 ? -1 : ids[0];
+		if (resolved <= 0)
+		{
+			int[] ids = supplyPlanner.itemIdsFor(name);
+			resolved = ids.length == 0 ? -1 : ids[0];
+		}
+		if (resolved > 0)
+		{
+			cachedItemName = name;
+			cachedItemId = resolved;
+		}
+		return resolved;
 	}
 
 	private Polygon tileOf(LocalPoint local)
