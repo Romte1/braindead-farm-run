@@ -67,6 +67,7 @@ public class RunSession
 	private final ItemManager itemManager;
 	private final SeedSelector seedSelector;
 	private final SupplyPlanner supplyPlanner;
+	private final PatchAccess patchAccess;
 	private volatile List<PatchDefinition> route = Collections.emptyList();
 	private volatile Set<PatchType> selectedTypes = Collections.unmodifiableSet(
 		EnumSet.allOf(PatchType.class));
@@ -89,7 +90,7 @@ public class RunSession
 	@Inject
 	RunSession(Client client, ClientThread clientThread, EventBus eventBus,
 		ShortestPathService shortestPath, PatchTracker patchTracker, ItemManager itemManager,
-		SeedSelector seedSelector, SupplyPlanner supplyPlanner)
+		SeedSelector seedSelector, SupplyPlanner supplyPlanner, PatchAccess patchAccess)
 	{
 		this.client = client;
 		this.clientThread = clientThread;
@@ -99,6 +100,7 @@ public class RunSession
 		this.itemManager = itemManager;
 		this.seedSelector = seedSelector;
 		this.supplyPlanner = supplyPlanner;
+		this.patchAccess = patchAccess;
 	}
 
 	public void start(Set<PatchType> types)
@@ -781,9 +783,28 @@ public class RunSession
 		preparing = true;
 
 		List<PatchDefinition> patches = new ArrayList<>();
+		List<String> skipped = new ArrayList<>();
 		for (PatchType type : types)
 		{
-			patches.addAll(Patches.forType(type));
+			for (PatchDefinition patch : Patches.forType(type))
+			{
+				if (patchAccess.isAvailable(patch))
+				{
+					patches.add(patch);
+				}
+				else
+				{
+					skipped.add(patch.getDisplayName());
+				}
+			}
+		}
+		if (!skipped.isEmpty())
+		{
+			int shown = Math.min(6, skipped.size());
+			String names = String.join(", ", skipped.subList(0, shown));
+			message("Skipped " + skipped.size() + " inaccessible patch"
+				+ (skipped.size() == 1 ? "" : "es") + ": " + names
+				+ (skipped.size() > shown ? ", ..." : ""));
 		}
 		if (patches.isEmpty())
 		{

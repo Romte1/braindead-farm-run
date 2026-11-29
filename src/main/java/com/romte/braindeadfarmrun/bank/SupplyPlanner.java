@@ -686,6 +686,14 @@ public class SupplyPlanner
 				addRuneNeed(runeNeeds, "Soul rune", 1);
 			}
 		}
+		else if (lower.contains("draynor manor"))
+		{
+			addTravel(lines, "Draynor Manor");
+		}
+		else if (lower.contains("kharedst"))
+		{
+			addTravel(lines, "Kharedst's memoirs");
+		}
 		else if (lower.contains("harmony"))
 		{
 			if (lower.contains("tablet"))
@@ -744,7 +752,7 @@ public class SupplyPlanner
 		line.uses++;
 	}
 
-	static int[] explicitIds(String name)
+	public static int[] explicitIds(String name)
 	{
 		switch (name)
 		{
@@ -778,6 +786,45 @@ public class SupplyPlanner
 				return new int[]{ItemID.PENDANT_OF_ATES};
 			case "Divine rune pouch":
 				return new int[]{ItemID.DIVINE_RUNE_POUCH};
+			case "Draynor Manor":
+				return new int[]{ItemID.TELETAB_DRAYNOR};
+			case "Fenkenstrain's Castle":
+				return new int[]{ItemID.TELETAB_FENK};
+			case "Fenkenstrain's castle teleport":
+				return new int[]{ItemID.TELETAB_FENK};
+			case "Harmony Island":
+				return new int[]{ItemID.TELETAB_HARMONY};
+			case "Harmony island teleport":
+				return new int[]{ItemID.TELETAB_HARMONY};
+			case "Kharedst's memoirs":
+				return new int[]{ItemID.VEOS_KHAREDSTS_MEMOIRS};
+			case "Teleport to house":
+				return new int[]{ItemID.POH_TABLET_TELEPORTTOHOUSE};
+			case "Icy basalt":
+				return new int[]{ItemID.WEISS_TELEPORT_BASALT};
+			case "Stony basalt":
+				return new int[]{ItemID.STRONGHOLD_TELEPORT_BASALT};
+			case "Taverley teleport":
+				return new int[]{ItemID.NZONE_TELETAB_TAVERLEY};
+			case "Brimhaven teleport":
+				return new int[]{ItemID.NZONE_TELETAB_BRIMHAVEN};
+			case "Catherby teleport":
+				return new int[]{ItemID.LUNAR_TABLET_CATHERBY_TELEPORT};
+			case "Kourend castle teleport":
+				return new int[]{ItemID.POH_TABLET_KOURENDTELEPORT,
+					ItemID.NZONE_TELETAB_KOUREND};
+			case "Civitas illa Fortis teleport":
+				return new int[]{ItemID.POH_TABLET_FORTISTELEPORT};
+			case "Ectophial":
+				return new int[]{ItemID.ECTOPHIAL};
+			case "Crystal teleport seed":
+				return new int[]{ItemID.PRIF_TELEPORT_SEED};
+			case "Teleport crystal":
+				return new int[]{
+					ItemID.MOURNING_TELEPORT_CRYSTAL_5, ItemID.MOURNING_TELEPORT_CRYSTAL_4,
+					ItemID.MOURNING_TELEPORT_CRYSTAL_3, ItemID.MOURNING_TELEPORT_CRYSTAL_2,
+					ItemID.MOURNING_TELEPORT_CRYSTAL_1
+				};
 			default:
 				return new int[0];
 		}

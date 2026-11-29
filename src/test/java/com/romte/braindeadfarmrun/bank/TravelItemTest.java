@@ -51,6 +51,31 @@ public class TravelItemTest
 	}
 
 	@Test
+	public void newTransportItemsUseTheirExactItemIds()
+	{
+		assertEquals(ItemID.TELETAB_DRAYNOR,
+			SupplyPlanner.explicitIds("Draynor Manor")[0]);
+		assertEquals(ItemID.TELETAB_FENK,
+			SupplyPlanner.explicitIds("Fenkenstrain's Castle")[0]);
+		assertEquals(ItemID.TELETAB_HARMONY,
+			SupplyPlanner.explicitIds("Harmony Island")[0]);
+		assertEquals(ItemID.VEOS_KHAREDSTS_MEMOIRS,
+			SupplyPlanner.explicitIds("Kharedst's memoirs")[0]);
+		assertEquals(ItemID.POH_TABLET_TELEPORTTOHOUSE,
+			SupplyPlanner.explicitIds("Teleport to house")[0]);
+		assertEquals(ItemID.WEISS_TELEPORT_BASALT,
+			SupplyPlanner.explicitIds("Icy basalt")[0]);
+		assertEquals(ItemID.STRONGHOLD_TELEPORT_BASALT,
+			SupplyPlanner.explicitIds("Stony basalt")[0]);
+		assertEquals(ItemID.NZONE_TELETAB_TAVERLEY,
+			SupplyPlanner.explicitIds("Taverley teleport")[0]);
+		assertEquals(ItemID.NZONE_TELETAB_BRIMHAVEN,
+			SupplyPlanner.explicitIds("Brimhaven teleport")[0]);
+		assertEquals(ItemID.LUNAR_TABLET_CATHERBY_TELEPORT,
+			SupplyPlanner.explicitIds("Catherby teleport")[0]);
+	}
+
+	@Test
 	public void inertAndEmptyVariantsScoreBelowUsefulOnes()
 	{
 		int charged = BankTab.variantScoreForName("Xeric's talisman");
@@ -67,7 +92,12 @@ public class TravelItemTest
 	{
 		for (String name : new String[]{
 			"Explorer's ring", "Ardougne cloak", "Xeric's talisman", "Pendant of ates",
-			"Divine rune pouch", "Digsite pendant", "Axe"
+			"Divine rune pouch", "Digsite pendant", "Axe", "Draynor Manor",
+			"Fenkenstrain's Castle", "Harmony Island", "Kharedst's memoirs",
+			"Teleport to house", "Icy basalt", "Stony basalt", "Taverley teleport",
+			"Brimhaven teleport", "Catherby teleport", "Kourend castle teleport",
+			"Civitas illa Fortis teleport", "Ectophial", "Crystal teleport seed",
+			"Teleport crystal"
 		})
 		{
 			assertNotNull(name, SupplyPlanner.explicitIds(name));

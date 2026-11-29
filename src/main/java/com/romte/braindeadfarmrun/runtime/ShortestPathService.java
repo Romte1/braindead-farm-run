@@ -1,24 +1,33 @@
 package com.romte.braindeadfarmrun.runtime;
 
+import com.romte.braindeadfarmrun.bank.SupplyPlanner;
+import com.romte.braindeadfarmrun.data.TravelItems;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.PluginMessage;
+import net.runelite.client.game.ItemManager;
+import net.runelite.http.api.item.ItemPrice;
 
 /**
  * Uses Shortest Path's public plugin-message API to query the route for each stop and read the
@@ -37,15 +46,19 @@ public class ShortestPathService
 	private final EventBus eventBus;
 	private final Client client;
 	private final ConfigManager configManager;
+	private final ItemManager itemManager;
 	private final Map<String, QueryResult> results = new ConcurrentHashMap<>();
+	private final Map<String, int[]> itemIdCache = new ConcurrentHashMap<>();
 	private volatile int resultVersion;
 
 	@Inject
-	ShortestPathService(EventBus eventBus, Client client, ConfigManager configManager)
+	ShortestPathService(EventBus eventBus, Client client, ConfigManager configManager,
+		ItemManager itemManager)
 	{
 		this.eventBus = eventBus;
 		this.client = client;
 		this.configManager = configManager;
+		this.itemManager = itemManager;
 	}
 
 	/**
@@ -226,7 +239,8 @@ public class ShortestPathService
 			if (entry instanceof Map)
 			{
 				Object display = ((Map<?, ?>) entry).get("displayInfo");
-				if (display instanceof String && !((String) display).isEmpty())
+				if (display instanceof String && !((String) display).isEmpty()
+					&& isTransportAvailable((String) display))
 				{
 					lines.add((String) display);
 				}
@@ -251,6 +265,85 @@ public class ShortestPathService
 		{
 			resultVersion++;
 		}
+	}
+
+	private boolean isTransportAvailable(String display)
+	{
+		String itemName = TravelItems.itemNameForTransport(display);
+		if (itemName == null)
+		{
+			// Spell transports are gated by spellbook/runes, not by a teleport item.
+			return true;
+		}
+		int[] ids = itemIds(itemName);
+		if (ids.length == 0)
+		{
+			// If the item catalogue cannot resolve a name, leave the line visible rather than
+			// hiding a valid transport. Known item names are covered by explicit IDs.
+			return true;
+		}
+		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		for (int id : ids)
+		{
+			if (count(bank, id) > 0 || count(inventory, id) > 0 || count(worn, id) > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private int[] itemIds(String name)
+	{
+		int[] cached = itemIdCache.get(name);
+		if (cached != null)
+		{
+			return cached;
+		}
+		int[] explicit = SupplyPlanner.explicitIds(name);
+		if (explicit.length > 0)
+		{
+			itemIdCache.put(name, explicit);
+			return explicit;
+		}
+		List<ItemPrice> prices = itemManager.search(name);
+		if (prices == null || prices.isEmpty())
+		{
+			int[] empty = new int[0];
+			itemIdCache.put(name, empty);
+			return empty;
+		}
+		LinkedHashSet<Integer> ids = new LinkedHashSet<>();
+		for (ItemPrice price : prices)
+		{
+			ItemComposition definition = itemManager.getItemComposition(price.getId());
+			if (definition == null || definition.getNote() != 0)
+			{
+				continue;
+			}
+			String itemName = definition.getName().toLowerCase(Locale.ROOT);
+			if (itemName.contains("uncharged") || itemName.contains("empty")
+				|| itemName.endsWith("(0)"))
+			{
+				continue;
+			}
+			ids.add(price.getId());
+		}
+		int[] result = new int[ids.size()];
+		int index = 0;
+		for (int id : ids)
+		{
+			result[index++] = id;
+		}
+		itemIdCache.put(name, result);
+		return result;
+	}
+
+	private static int count(ItemContainer container, int itemId)
+	{
+		return container == null ? 0 : container.count(itemId);
 	}
 
 	private static String id(int index)
