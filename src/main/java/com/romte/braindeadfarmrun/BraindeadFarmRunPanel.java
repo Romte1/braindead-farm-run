@@ -20,6 +20,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -300,15 +301,23 @@ class BraindeadFarmRunPanel extends PluginPanel
 		runWarning.setEditable(false);
 		runWarning.setOpaque(false);
 		runWarning.setFocusable(false);
+		runWarning.setMargin(new Insets(0, 0, 0, 0));
 		runWarning.setForeground(WARNING);
 		runWarning.setFont(runWarning.getFont().deriveFont(Font.BOLD, 13f));
 		runWarning.setLineWrap(true);
 		runWarning.setWrapStyleWord(true);
+		runWarning.setRows(3);
 		runWarning.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
 		runWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
-		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
 		runWarning.setVisible(false);
-		header.add(runWarning);
+
+		JPanel warningRow = new JPanel(new BorderLayout());
+		warningRow.setOpaque(false);
+		warningRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+		warningRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+		warningRow.add(runWarning, BorderLayout.CENTER);
+		header.add(warningRow);
 
 		styleButton(stopButton, STOP, STOP_BORDER);
 		stopButton.addActionListener(event -> session.stop());
@@ -668,11 +677,12 @@ class BraindeadFarmRunPanel extends PluginPanel
 					+ "\nBank stop at " + session.bankStopName() + ".";
 			}
 		}
-		if (!Objects.equals(warning, runWarning.getText()))
+		String displayWarning = warning == null ? null : warning.toUpperCase(Locale.ROOT);
+		if (!Objects.equals(displayWarning, runWarning.getText()))
 		{
-			runWarning.setText(warning == null ? "" : warning);
+			runWarning.setText(displayWarning == null ? "" : displayWarning);
 		}
-		runWarning.setVisible(warning != null);
+		runWarning.setVisible(displayWarning != null);
 
 		StringBuilder text = new StringBuilder();
 		if (!session.routeReady())
