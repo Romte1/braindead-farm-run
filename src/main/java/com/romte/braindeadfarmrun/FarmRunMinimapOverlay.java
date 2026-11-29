@@ -43,6 +43,11 @@ public class FarmRunMinimapOverlay extends Overlay
 		{
 			return null;
 		}
+		if (runSession.isBankStopPending())
+		{
+			GuideArrow.renderMinimapArrow(graphics, client, runSession.bankStopPoint(), GUIDE);
+			return null;
+		}
 		PatchDefinition patch = runSession.currentPatch();
 		if (patch == null)
 		{

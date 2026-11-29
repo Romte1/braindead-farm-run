@@ -47,6 +47,14 @@ public class FarmRunInfoOverlay extends OverlayPanel
 			return null;
 		}
 
+		if (runSession.isBankStopPending())
+		{
+			addTitle("Bank stop");
+			addLine(runSession.bankStopName(), TITLE);
+			addLine("Withdraw the second-part supplies, then close the bank.", TEXT);
+			return super.render(graphics);
+		}
+
 		int index = runSession.currentIndex();
 		List<PatchDefinition> stops = runSession.stops();
 		if (index < 0 || index >= stops.size())
@@ -56,6 +64,10 @@ public class FarmRunInfoOverlay extends OverlayPanel
 
 		PatchDefinition patch = stops.get(index);
 		addTitle("Stop " + (index + 1) + "/" + stops.size());
+		if (runSession.isSplitRun())
+		{
+			addLine(runSession.isSecondPart() ? "Part 2/2" : "Part 1/2", LABEL);
+		}
 		addLine(patch.getDisplayName(), TITLE);
 		addLine("Type: " + patch.getType().getDisplayName(), TEXT);
 		addLine("Location: " + locationOf(patch), TEXT);

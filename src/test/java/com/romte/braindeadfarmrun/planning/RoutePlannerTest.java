@@ -55,6 +55,21 @@ public class RoutePlannerTest
 	}
 
 	@Test
+	public void noHarvestFirstPutsTreesAndHardwoodBeforeFruit()
+	{
+		PatchDefinition fruit = patch("fruit", 1, 1, PatchType.FRUIT_TREE);
+		PatchDefinition tree = patch("tree", 10, 10, PatchType.TREE);
+		PatchDefinition hardwood = patch("hardwood", 20, 20, PatchType.HARDWOOD_TREE);
+
+		List<PatchDefinition> route = RoutePlanner.plan(
+			Arrays.asList(fruit, tree, hardwood), 0, 0, true);
+
+		assertEquals("tree", route.get(0).getId());
+		assertEquals("hardwood", route.get(1).getId());
+		assertEquals("fruit", route.get(2).getId());
+	}
+
+	@Test
 	public void seaweedIsAlwaysLast()
 	{
 		PatchDefinition herb = patch("herb", 20, 20);

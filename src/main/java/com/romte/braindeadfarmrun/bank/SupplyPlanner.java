@@ -9,6 +9,7 @@ import com.romte.braindeadfarmrun.domain.patch.PatchType;
 import com.romte.braindeadfarmrun.planning.SeedSelector;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -224,6 +225,63 @@ public class SupplyPlanner
 		}
 		log.debug("Supply plan finished: {} lines", result.size());
 		return result;
+	}
+
+	/** Teleport tabs and runes are not part of the pre-route supply plan. */
+	private static final int TELEPORT_SLOT_RESERVE = 6;
+	private static final int INVENTORY_SLOTS = 28;
+
+	/**
+	 * Estimates whether the starting loadout needs a bank stop. This runs once when a run starts,
+	 * never from an overlay or tick, and deliberately reserves a few slots for the transport
+	 * items that only arrive with the Shortest Path results.
+	 */
+	public boolean requiresBankStop(Set<PatchType> types, Map<String, PatchState> states,
+		List<PatchDefinition> route)
+	{
+		List<BankSupplyLine> lines = plan(types, states, route, Collections.emptyList(),
+			Collections.emptyList());
+		return startingSlots(lines) + TELEPORT_SLOT_RESERVE > INVENTORY_SLOTS;
+	}
+
+	/** Inventory slots occupied by the first withdrawal, excluding equipped items. */
+	public int startingSlots(List<BankSupplyLine> lines)
+	{
+		int slots = 0;
+		for (BankSupplyLine line : lines)
+		{
+			if (line.wear || line.need <= 0)
+			{
+				continue;
+			}
+			ItemComposition definition = line.itemIds.length == 0 ? null
+				: itemManager.getItemComposition(line.itemIds[0]);
+			boolean stacks = line.noted || (definition != null && definition.isStackable());
+			slots += stacks ? 1 : Math.max(1, line.need);
+		}
+		return slots;
+	}
+
+	/** The second bank tab only shows what is still missing after the first part. */
+	public List<BankSupplyLine> remainingOnly(List<BankSupplyLine> lines)
+	{
+		List<BankSupplyLine> remaining = new ArrayList<>();
+		for (BankSupplyLine line : lines)
+		{
+			int need = Math.max(0, line.need - line.carried);
+			if (need <= 0)
+			{
+				continue;
+			}
+			if (need == line.need)
+			{
+				remaining.add(line);
+				continue;
+			}
+			remaining.add(new BankSupplyLine(line.group, line.name, need, line.have, line.carried,
+				line.itemIds, line.where, line.equipmentSlot, line.wear, line.noted, line.details));
+		}
+		return remaining;
 	}
 
 	/** Number of visited patches that still need a planting, and therefore one compost use. */

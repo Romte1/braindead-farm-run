@@ -1,6 +1,7 @@
 package com.romte.braindeadfarmrun;
 
 import com.google.inject.Provides;
+import com.romte.braindeadfarmrun.bank.BankSupplyLine;
 import com.romte.braindeadfarmrun.bank.BankTab;
 import com.romte.braindeadfarmrun.bank.SupplyPlanner;
 import com.romte.braindeadfarmrun.runtime.PatchTracker;
@@ -9,6 +10,7 @@ import com.romte.braindeadfarmrun.runtime.ShortestPathService;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.events.GameTick;
@@ -113,10 +115,17 @@ public class BraindeadFarmRunPlugin extends Plugin
 		eventBus.register(shortestPathService);
 		eventBus.register(runSession);
 
-		bankTab.startUp(() -> runSession.allResultsReady()
-			? supplyPlanner.plan(runSession.selectedTypes(), patchTracker.snapshot(),
-				runSession.stops(), runSession.allTeleportLines(), runSession.allRequiredItems())
-			: null);
+		bankTab.startUp(() ->
+		{
+			if (!runSession.allResultsReady())
+			{
+				return null;
+			}
+			List<BankSupplyLine> plan = supplyPlanner.plan(runSession.selectedTypes(),
+				patchTracker.snapshot(), runSession.planStops(), runSession.planTeleportLines(),
+				runSession.planRequiredItems());
+			return runSession.isSecondPart() ? supplyPlanner.remainingOnly(plan) : plan;
+		});
 		bankTab.setEnabled(true);
 		overlayManager.add(infoOverlay);
 		overlayManager.add(inventoryWearOverlay);
@@ -268,6 +277,12 @@ public class BraindeadFarmRunPlugin extends Plugin
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
 		bankTab.onWidgetLoaded(event);
+		if (runSession.isBankStopPending())
+		{
+			// The second bank visit shows only the remaining part of the route.
+			bankTab.invalidatePlan();
+			bankTab.refresh();
+		}
 	}
 
 	@Subscribe
@@ -275,10 +290,17 @@ public class BraindeadFarmRunPlugin extends Plugin
 	{
 		if (event.getGroupId() == InterfaceID.BANKMAIN)
 		{
-			// The player has had a chance to withdraw the tab's supplies; recompute the leg
-			// with the inventory they are actually leaving with.
-			bankTab.invalidatePlan();
-			runSession.refreshRouteForInventory();
+			if (runSession.isBankStopPending())
+			{
+				runSession.resumeAfterBank();
+			}
+			else
+			{
+				// The player has had a chance to withdraw the tab's supplies; recompute the
+				// leg with the inventory they are actually leaving with.
+				bankTab.invalidatePlan();
+				runSession.refreshRouteForInventory();
+			}
 		}
 	}
 

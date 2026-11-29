@@ -23,6 +23,12 @@ public final class RoutePlanner
 
 	public static List<PatchDefinition> plan(List<PatchDefinition> patches, int startX, int startY)
 	{
+		return plan(patches, startX, startY, false);
+	}
+
+	public static List<PatchDefinition> plan(List<PatchDefinition> patches, int startX, int startY,
+		boolean noHarvestFirst)
+	{
 		List<PatchDefinition> normal = new ArrayList<>();
 		List<PatchDefinition> guild = new ArrayList<>();
 		List<PatchDefinition> seaweed = new ArrayList<>();
@@ -42,7 +48,25 @@ public final class RoutePlanner
 			}
 		}
 
-		List<PatchDefinition> route = routeClusters(normal, startX, startY);
+		List<PatchDefinition> route = new ArrayList<>();
+		if (noHarvestFirst)
+		{
+			List<PatchDefinition> noHarvest = new ArrayList<>();
+			List<PatchDefinition> harvest = new ArrayList<>();
+			for (PatchDefinition patch : normal)
+			{
+				(isHarvestType(patch.getType()) ? harvest : noHarvest).add(patch);
+			}
+			route.addAll(routeClusters(noHarvest, startX, startY));
+			PatchDefinition previous = route.isEmpty() ? null : route.get(route.size() - 1);
+			route.addAll(routeClusters(harvest,
+				previous == null ? startX : previous.getX(),
+				previous == null ? startY : previous.getY()));
+		}
+		else
+		{
+			route.addAll(routeClusters(normal, startX, startY));
+		}
 		PatchDefinition last = route.isEmpty() ? null : route.get(route.size() - 1);
 		int x = last == null ? startX : last.getX();
 		int y = last == null ? startY : last.getY();
@@ -173,6 +197,13 @@ public final class RoutePlanner
 		{
 			parent[rootB] = rootA;
 		}
+	}
+
+	public static boolean isHarvestType(PatchType type)
+	{
+		return type == PatchType.FRUIT_TREE || type == PatchType.CALQUAT
+			|| type == PatchType.ALLOTMENT || type == PatchType.HERB
+			|| type == PatchType.SEAWEED;
 	}
 
 	private static int distance(int x1, int y1, int x2, int y2)

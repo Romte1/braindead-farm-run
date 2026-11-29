@@ -74,6 +74,15 @@ public class FarmRunWorldOverlay extends Overlay
 		{
 			return null;
 		}
+		if (runSession.isBankStopPending())
+		{
+			WorldPoint bank = runSession.bankStopPoint();
+			LocalPoint local = bank == null ? null
+				: LocalPoint.fromWorld(client.getTopLevelWorldView(), bank);
+			drawTileGuide(graphics, local, client.getTickCount() % 4 < 2);
+			return null;
+		}
+
 		PatchDefinition patch = runSession.currentPatch();
 		if (patch == null)
 		{

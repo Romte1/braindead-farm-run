@@ -1,6 +1,8 @@
 package com.romte.braindeadfarmrun.runtime;
 
 import com.romte.braindeadfarmrun.bank.SupplyPlanner;
+import com.romte.braindeadfarmrun.data.BankLocations;
+import com.romte.braindeadfarmrun.data.BankStop;
 import com.romte.braindeadfarmrun.data.Patches;
 import com.romte.braindeadfarmrun.domain.patch.Crop;
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
@@ -80,6 +82,10 @@ public class RunSession
 	private final Set<String> paidPatches = new HashSet<>();
 	private StopGuide guide;
 	private volatile WorldPoint stopNavigationPoint;
+	private volatile int splitIndex = -1;
+	private volatile boolean bankStopPending;
+	private volatile boolean bankDone;
+	private volatile BankStop bankStop;
 	private WorldPoint lastTarget;
 	private String lastGuideKey;
 
@@ -132,9 +138,85 @@ public class RunSession
 		return route;
 	}
 
+	/** Patches whose supplies belong to the bank tab that is currently open. */
+	public List<PatchDefinition> planStops()
+	{
+		List<PatchDefinition> current = route;
+		int from = currentPartStart();
+		int to = Math.min(currentPartEnd(), current.size());
+		return from >= to ? Collections.emptyList() : current.subList(from, to);
+	}
+
+	/** Transport hints for the current bank part only. */
+	public List<String> planTeleportLines()
+	{
+		int from = currentPartStart();
+		int to = Math.min(currentPartEnd(), route.size());
+		List<String> all = new ArrayList<>();
+		for (int i = from; i < to; i++)
+		{
+			all.addAll(shortestPath.transportsFor(i));
+		}
+		return all;
+	}
+
+	/** Extra items Shortest Path needs for the current bank part only. */
+	public List<Integer> planRequiredItems()
+	{
+		int from = currentPartStart();
+		int to = Math.min(currentPartEnd(), route.size());
+		LinkedHashSet<Integer> all = new LinkedHashSet<>();
+		for (int i = from; i < to; i++)
+		{
+			all.addAll(shortestPath.missingItemsFor(i));
+		}
+		return new ArrayList<>(all);
+	}
+
 	public int currentIndex()
 	{
 		return index;
+	}
+
+	public boolean isSplitRun()
+	{
+		return splitIndex > 0 && splitIndex < route.size();
+	}
+
+	private int firstPartEnd()
+	{
+		return isSplitRun() ? splitIndex : route.size();
+	}
+
+	public boolean isBankStopPending()
+	{
+		return bankStopPending;
+	}
+
+	public boolean isSecondPart()
+	{
+		return isSplitRun() && (bankDone || bankStopPending || index >= splitIndex);
+	}
+
+	public String bankStopName()
+	{
+		return bankStop == null ? null : bankStop.getName();
+	}
+
+	public WorldPoint bankStopPoint()
+	{
+		return bankStop == null ? null
+			: new WorldPoint(bankStop.getX(), bankStop.getY(), bankStop.getPlane());
+	}
+
+	private int currentPartStart()
+	{
+		return isSecondPart() ? splitIndex : 0;
+	}
+
+	private int currentPartEnd()
+	{
+		return isSecondPart() ? route.size() : firstPartEnd();
 	}
 
 	public boolean isAtStop()
@@ -207,6 +289,11 @@ public class RunSession
 		}
 		atStop = false;
 		index++;
+		if (isSplitRun() && !bankDone && index == splitIndex)
+		{
+			beginBankStop();
+			return;
+		}
 		if (index >= route.size())
 		{
 			finish();
@@ -214,6 +301,57 @@ public class RunSession
 		}
 		beginStop();
 		sendCurrentTarget();
+	}
+
+	private void beginBankStop()
+	{
+		bankStopPending = true;
+		atStop = false;
+		guide = null;
+		lastGuideKey = null;
+		stopNavigationPoint = bankStopPoint();
+		currentTasks = Collections.unmodifiableList(List.of(
+			"Withdraw the second-part supplies from the bank tab.",
+			"Close the bank to continue."));
+		sendBankTarget();
+		message("Run part 1 complete. Bank stop: " + bankStopName()
+			+ ". Withdraw the second-part supplies, then close the bank.");
+	}
+
+	private void sendBankTarget()
+	{
+		WorldPoint point = bankStopPoint();
+		if (point == null)
+		{
+			return;
+		}
+		Map<String, Object> data = new HashMap<>();
+		data.put("target", point);
+		eventBus.post(new PluginMessage("shortestpath", "path", data));
+		lastTarget = point;
+	}
+
+	/** Called on the client thread after the second bank visit is closed. */
+	public void resumeAfterBank()
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (!active || !bankStopPending)
+			{
+				return;
+			}
+			bankStopPending = false;
+			bankDone = true;
+			index = splitIndex;
+			atStop = false;
+			routeReady = true;
+			beginStop();
+			refreshRouteFromPlayer();
+			if (index < route.size())
+			{
+				message("Bank stop complete. Next: " + route.get(index).getDisplayName());
+			}
+		});
 	}
 
 	public List<String> teleportsFor(int stopIndex)
@@ -255,9 +393,8 @@ public class RunSession
 		{
 			return false;
 		}
-		List<PatchDefinition> current = route;
-		int currentIndex = index;
-		for (int i = currentIndex; i < current.size(); i++)
+		int end = Math.min(currentPartEnd(), route.size());
+		for (int i = index; i < end; i++)
 		{
 			if (!shortestPath.hasResult(i))
 			{
@@ -282,28 +419,6 @@ public class RunSession
 		return routeReady;
 	}
 
-	public List<String> allTeleportLines()
-	{
-		List<String> all = new ArrayList<>();
-		List<PatchDefinition> current = route;
-		for (int i = index; i < current.size(); i++)
-		{
-			all.addAll(shortestPath.transportsFor(i));
-		}
-		return all;
-	}
-
-	public List<Integer> allRequiredItems()
-	{
-		LinkedHashSet<Integer> all = new LinkedHashSet<>();
-		List<PatchDefinition> current = route;
-		for (int i = index; i < current.size(); i++)
-		{
-			all.addAll(shortestPath.missingItemsFor(i));
-		}
-		return new ArrayList<>(all);
-	}
-
 	public void stop()
 	{
 		clientThread.invokeLater(() -> stopOnClientThread(true));
@@ -324,6 +439,25 @@ public class RunSession
 		}
 		routeReady = true;
 		requeryCurrentStop();
+	}
+
+	private void refreshRouteFromPlayer()
+	{
+		if (!active || index >= route.size())
+		{
+			return;
+		}
+		Player player = client.getLocalPlayer();
+		WorldPoint start = player == null ? null : player.getWorldLocation();
+		if (start == null)
+		{
+			sendCurrentTarget(false);
+			return;
+		}
+		shortestPath.applyTeleportMode(false);
+		shortestPath.clearResult(index);
+		shortestPath.query(index, start, navigationPoint(route.get(index)));
+		sendCurrentTarget(false);
 	}
 
 	private void requeryCurrentStop()
@@ -382,6 +516,10 @@ public class RunSession
 	/** Name of the next stop, or null when no run is active. */
 	public String nextStopName()
 	{
+		if (bankStopPending)
+		{
+			return "Bank stop: " + bankStopName();
+		}
 		List<PatchDefinition> current = route;
 		int currentIndex = index;
 		return active && currentIndex < current.size() ? current.get(currentIndex).getDisplayName() : null;
@@ -390,6 +528,10 @@ public class RunSession
 	/** Current patch, or null when the run has finished. */
 	public PatchDefinition currentPatch()
 	{
+		if (bankStopPending)
+		{
+			return null;
+		}
 		List<PatchDefinition> current = route;
 		int currentIndex = index;
 		return active && currentIndex >= 0 && currentIndex < current.size()
@@ -420,6 +562,10 @@ public class RunSession
 	/** World point the player should walk or swim towards for the current stop. */
 	public WorldPoint currentNavigationPoint()
 	{
+		if (bankStopPending)
+		{
+			return bankStopPoint();
+		}
 		PatchDefinition patch = currentPatch();
 		if (patch != null && patch.getType() == PatchType.SEAWEED)
 		{
@@ -507,6 +653,10 @@ public class RunSession
 	public void onGameTick(GameTick event)
 	{
 		if (!active)
+		{
+			return;
+		}
+		if (bankStopPending)
 		{
 			return;
 		}
@@ -677,13 +827,46 @@ public class RunSession
 			startY = location.getY();
 		}
 
-		route = Collections.unmodifiableList(RoutePlanner.plan(patches, startX, startY));
+		List<PatchDefinition> planned = RoutePlanner.plan(patches, startX, startY);
+		int plannedSplit = -1;
+		BankStop plannedBank = null;
+		if (supplyPlanner.requiresBankStop(types, states, planned))
+		{
+			List<PatchDefinition> splitRoute = RoutePlanner.plan(patches, startX, startY, true);
+			int candidate = firstHarvestIndex(splitRoute);
+			if (candidate > 0 && candidate < splitRoute.size())
+			{
+				BankStop candidateBank = bankStopFor(splitRoute, candidate);
+				if (candidateBank != null)
+				{
+					planned = splitRoute;
+					plannedSplit = candidate;
+					plannedBank = candidateBank;
+				}
+			}
+		}
+
+		route = Collections.unmodifiableList(planned);
+		splitIndex = plannedSplit;
+		bankStop = plannedBank;
+		bankDone = plannedSplit < 0;
+		bankStopPending = false;
+		if (isSplitRun())
+		{
+			log.debug("Run split at {} bank={} parts={}+{}", splitIndex, bankStopName(),
+				splitIndex, route.size() - splitIndex);
+		}
 		index = 0;
 		active = true;
 		atStop = false;
 		routeReady = false;
 		beginStop();
 		message("Route started: " + route.size() + " stops.");
+		if (isSplitRun())
+		{
+			message("Inventory limit reached. Run split in 2 parts; bank stop at "
+				+ bankStopName() + ".");
+		}
 		message("Withdraw the bank tab supplies, then close the bank.");
 
 		int plane = player != null && player.getWorldLocation() != null
@@ -708,6 +891,33 @@ public class RunSession
 		}
 	}
 
+	private static int firstHarvestIndex(List<PatchDefinition> route)
+	{
+		for (int i = 0; i < route.size(); i++)
+		{
+			if (RoutePlanner.isHarvestType(route.get(i).getType()))
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static BankStop bankStopFor(List<PatchDefinition> route, int split)
+	{
+		PatchDefinition next = route.get(split);
+		BankStop bank = BankLocations.byName(next.getBank());
+		if (bank == null && split > 0)
+		{
+			bank = BankLocations.byName(route.get(split - 1).getBank());
+		}
+		if (bank == null)
+		{
+			bank = BankLocations.nearest(next.getX(), next.getY(), next.getPlane());
+		}
+		return bank;
+	}
+
 	private void stopOnClientThread(boolean announce)
 	{
 		boolean wasActive = active;
@@ -721,6 +931,10 @@ public class RunSession
 		currentTasks = Collections.emptyList();
 		route = Collections.emptyList();
 		index = 0;
+		splitIndex = -1;
+		bankStop = null;
+		bankStopPending = false;
+		bankDone = false;
 		compostedPatches.clear();
 		paidPatches.clear();
 		shortestPath.clearResults();
@@ -743,6 +957,10 @@ public class RunSession
 		currentTasks = Collections.emptyList();
 		route = Collections.emptyList();
 		index = 0;
+		splitIndex = -1;
+		bankStop = null;
+		bankStopPending = false;
+		bankDone = false;
 		compostedPatches.clear();
 		paidPatches.clear();
 		shortestPath.clearResults();

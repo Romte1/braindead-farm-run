@@ -635,16 +635,42 @@ class BraindeadFarmRunPanel extends PluginPanel
 		List<PatchDefinition> stops = session.stops();
 		int current = session.currentIndex();
 		StringBuilder text = new StringBuilder();
+		if (session.isSplitRun())
+		{
+			if (session.isBankStopPending())
+			{
+				text.append("Part 2/2 - BANK STOP: ").append(session.bankStopName())
+					.append(".\n");
+				for (String task : session.currentTasks())
+				{
+					text.append("     ").append(task).append('\n');
+				}
+				text.append('\n');
+			}
+			else if (session.isSecondPart())
+			{
+				text.append("Part 2/2 - resumed after ").append(session.bankStopName())
+					.append(".\n\n");
+			}
+			else
+			{
+				text.append("Part 1/2 - inventory limit reached. Bank stop at ")
+					.append(session.bankStopName()).append(".\n\n");
+			}
+		}
 		if (!session.routeReady())
 		{
-			text.append("Withdraw the bank tab supplies, then close the bank.\n\n");
+			text.append(session.isSecondPart()
+				? "Withdraw the second-part supplies, then close the bank.\n\n"
+				: "Withdraw the first-part supplies, then close the bank.\n\n");
 		}
-		for (int i = 0; i < stops.size(); i++)
+		int stopCount = session.isBankStopPending() ? 0 : stops.size();
+		for (int i = 0; i < stopCount; i++)
 		{
 			PatchDefinition stop = stops.get(i);
 			String prefix = i == current ? "\u25B6 " : i < current ? "\u2713 " : "  ";
 			text.append(prefix).append(i + 1).append(". ").append(stop.getDisplayName()).append('\n');
-			if (i == current)
+			if (i == current && !session.isBankStopPending())
 			{
 				for (String task : session.currentTasks())
 				{
