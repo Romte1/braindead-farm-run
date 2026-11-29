@@ -1076,18 +1076,9 @@ public class PatchTracker
 		{
 			return false;
 		}
-		String name = npc.getName();
-		if (name != null)
-		{
-			String lower = name.toLowerCase(Locale.ROOT);
-			if (lower.contains("farmer") || lower.contains("gardener"))
-			{
-				return true;
-			}
-		}
-
-		// Some patch gardeners have unique names (for example Heskel). The reliable common
-		// property is the "Pay" action used to protect or clear a patch.
+		// Patch gardeners have unique names (for example Heskel or Alain), so the reliable
+		// property is the "Pay" action. Do not match names containing "farmer": that also
+		// picks up Master Farmers, which only have Pickpocket.
 		NPCComposition composition = npc.getComposition();
 		if (composition == null || composition.getActions() == null)
 		{
