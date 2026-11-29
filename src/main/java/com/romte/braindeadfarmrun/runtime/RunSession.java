@@ -273,7 +273,9 @@ public class RunSession
 			return;
 		}
 		PatchState state = patchTracker.stateFor(patch);
-		guide.update(state, patchTracker.isProtected(patch));
+		boolean checkProtected = guide.phase() == StopGuide.Phase.PAY
+			|| guide.phase() == StopGuide.Phase.PLANT;
+		guide.update(state, checkProtected && patchTracker.isProtected(patch));
 		if (guide.phase() == StopGuide.Phase.PLANT && guide.currentItemName() == null)
 		{
 			guide.setPlantItemName(findInventoryPlantItem(patch));
