@@ -138,10 +138,6 @@ public class SupplyPlanner
 		{
 			add(lines, SupplyGroup.TOOLS, "Spade", 1, new int[]{ItemID.SPADE}, false);
 		}
-		if (hardwood)
-		{
-			add(lines, SupplyGroup.TOOLS, "Axe", 1, explicitIds("Axe"), false);
-		}
 		if (magicSecateurs && (herbs || trees || fruitTrees || calquats || hardwood))
 		{
 			add(lines, SupplyGroup.TOOLS, "Magic secateurs", 1,
@@ -181,10 +177,12 @@ public class SupplyPlanner
 						crop.getPaymentQuantity(), resolve(crop.getPaymentItem()), true);
 				}
 			}
-			if ((patch.getType() == PatchType.TREE || patch.getType() == PatchType.FRUIT_TREE)
+			if ((patch.getType() == PatchType.TREE || patch.getType() == PatchType.FRUIT_TREE
+				|| patch.getType() == PatchType.HARDWOOD_TREE)
 				&& status == PatchState.Status.READY)
 			{
-				// Gardeners charge 200 coins to instantly remove a grown tree or fruit tree.
+				// Gardeners charge 200 coins to instantly remove a grown tree, fruit tree or
+				// hardwood tree; chopping it yourself is optional.
 				add(lines, SupplyGroup.PAYMENTS, "Coins", 200,
 					new int[]{ItemID.COINS}, false);
 			}

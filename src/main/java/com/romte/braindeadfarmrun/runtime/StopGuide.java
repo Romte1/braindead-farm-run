@@ -63,7 +63,8 @@ final class StopGuide
 		Crop paymentCrop = paymentCrop();
 		this.paymentNeeded = patch.hasProtectionFarmer() && !freeProtection
 			&& (paymentCrop != null ? paymentCrop.needsPayment() : type != PatchType.HERB);
-		this.farmerRemoval = type == PatchType.TREE && status == PatchState.Status.READY;
+		this.farmerRemoval = (type == PatchType.TREE || type == PatchType.FRUIT_TREE
+			|| type == PatchType.HARDWOOD_TREE) && status == PatchState.Status.READY;
 		this.rakeNeeded = initialState != null && initialState.isWeedy();
 		this.plantItemName = plannedCrop == null ? null : plannedCrop.getPlantedItemName();
 		boolean checkHealth = hasCheckHealth(type) && status == PatchState.Status.READY
@@ -89,7 +90,7 @@ final class StopGuide
 			else if (type == PatchType.HARDWOOD_TREE)
 			{
 				steps.add(new Step(Phase.REMOVE,
-					"Chop down the tree, then dig up the stump with a spade."));
+					"Pay the farmer to remove the tree (or chop it down and dig up the stump)."));
 			}
 			else if (type == PatchType.CALQUAT)
 			{

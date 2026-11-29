@@ -20,6 +20,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.swing.BorderFactory;
@@ -53,6 +54,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private static final Color STOP_BORDER = new Color(110, 15, 15);
 	private static final Color TEXT = new Color(220, 220, 220);
 	private static final Color MUTED = new Color(160, 160, 160);
+	private static final Color WARNING = new Color(255, 152, 0);
 	private static final Color LINE = new Color(70, 70, 70);
 
 	private final RunSession session;
@@ -82,6 +84,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private Font bankWarningBase;
 	private float bankWarningSize = 13f;
 	private final JLabel bankWarning = new JLabel("To start, open your bank first.");
+	private final JTextArea runWarning = new JTextArea();
 	private final JTextArea runText = new JTextArea();
 	private final Timer preparingTimer = new Timer(300, event -> animatePreparing());
 	private int preparingDots;
@@ -293,6 +296,19 @@ class BraindeadFarmRunPanel extends PluginPanel
 		title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
 		header.add(title);
 		header.add(Box.createVerticalStrut(10));
+
+		runWarning.setEditable(false);
+		runWarning.setOpaque(false);
+		runWarning.setFocusable(false);
+		runWarning.setForeground(WARNING);
+		runWarning.setFont(runWarning.getFont().deriveFont(Font.BOLD, 13f));
+		runWarning.setLineWrap(true);
+		runWarning.setWrapStyleWord(true);
+		runWarning.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+		runWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
+		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+		runWarning.setVisible(false);
+		header.add(runWarning);
 
 		styleButton(stopButton, STOP, STOP_BORDER);
 		stopButton.addActionListener(event -> session.stop());
@@ -634,30 +650,31 @@ class BraindeadFarmRunPanel extends PluginPanel
 	{
 		List<PatchDefinition> stops = session.stops();
 		int current = session.currentIndex();
-		StringBuilder text = new StringBuilder();
+		String warning = null;
 		if (session.isSplitRun())
 		{
 			if (session.isBankStopPending())
 			{
-				text.append("Part 2/2 - BANK STOP: ").append(session.bankStopName())
-					.append(".\n");
-				for (String task : session.currentTasks())
-				{
-					text.append("     ").append(task).append('\n');
-				}
-				text.append('\n');
+				warning = "BANK STOP: " + session.bankStopName()
+					+ "\nWithdraw the second-part supplies, then close the bank.";
 			}
 			else if (session.isSecondPart())
 			{
-				text.append("Part 2/2 - resumed after ").append(session.bankStopName())
-					.append(".\n\n");
+				warning = "Part 2/2 - resumed after " + session.bankStopName() + ".";
 			}
 			else
 			{
-				text.append("Part 1/2 - inventory limit reached. Bank stop at ")
-					.append(session.bankStopName()).append(".\n\n");
+				warning = "Part 1/2 - inventory limit reached."
+					+ "\nBank stop at " + session.bankStopName() + ".";
 			}
 		}
+		if (!Objects.equals(warning, runWarning.getText()))
+		{
+			runWarning.setText(warning == null ? "" : warning);
+		}
+		runWarning.setVisible(warning != null);
+
+		StringBuilder text = new StringBuilder();
 		if (!session.routeReady())
 		{
 			text.append(session.isSecondPart()
