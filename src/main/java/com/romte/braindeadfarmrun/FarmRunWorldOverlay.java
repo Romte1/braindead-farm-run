@@ -21,6 +21,7 @@ import net.runelite.api.NPC;
 import net.runelite.api.Perspective;
 import net.runelite.api.Scene;
 import net.runelite.api.Tile;
+import net.runelite.api.TileObject;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
@@ -114,7 +115,7 @@ public class FarmRunWorldOverlay extends Overlay
 			}
 		}
 
-		GameObject crop = patchTracker.displayObjectFor(patch);
+		TileObject crop = patchTracker.displayObjectFor(patch);
 		if (crop != null)
 		{
 			outlineRenderer.drawOutline(crop, OUTLINE_THICKNESS, GUIDE, OUTLINE_FEATHERING);
@@ -148,7 +149,7 @@ public class FarmRunWorldOverlay extends Overlay
 		}
 	}
 
-	private void drawArrowOverObject(Graphics2D graphics, GameObject object)
+	private void drawArrowOverObject(Graphics2D graphics, TileObject object)
 	{
 		Polygon tile = tileOf(object.getLocalLocation());
 		if (tile != null)
@@ -158,7 +159,7 @@ public class FarmRunWorldOverlay extends Overlay
 				bounds.y + bounds.height / 2);
 			return;
 		}
-		drawArrowAbove(graphics, object.getConvexHull());
+		drawArrowAbove(graphics, object.getClickbox());
 	}
 
 	/** The bank-island rowboat has no farming varbit, so find it around the dive point. */

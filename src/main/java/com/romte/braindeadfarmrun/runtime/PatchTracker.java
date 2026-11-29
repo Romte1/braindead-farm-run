@@ -74,9 +74,9 @@ public class PatchTracker
 	private final Map<GameObject, TrackedObject> tracked = new HashMap<>();
 	private final Map<String, Rectangle> patchAreas = new HashMap<>();
 	private final Set<String> patchAreaMisses = new HashSet<>();
-	private final Map<String, GameObject> cropTargets = new HashMap<>();
+	private final Map<String, TileObject> cropTargets = new HashMap<>();
 	private final Set<String> cropTargetMisses = new HashSet<>();
-	private final Map<String, GameObject> displayTargets = new HashMap<>();
+	private final Map<String, TileObject> displayTargets = new HashMap<>();
 	private final Set<String> displayTargetMisses = new HashSet<>();
 	private final Set<NPC> farmers = new HashSet<>();
 	private final Set<NPC> leprechauns = new HashSet<>();
@@ -423,15 +423,16 @@ public class PatchTracker
 		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
 		int compareX = leprechaunPoint == null ? patch.getX() : leprechaunPoint.getX();
 		int compareY = leprechaunPoint == null ? patch.getY() : leprechaunPoint.getY();
-		GameObject cropObject = displayObjectFor(patch);
+		TileObject cropObject = displayObjectFor(patch);
 		Rectangle area = cropObject == null ? patchAreaFor(patch) : null;
 		List<WorldPoint> cropTiles = new ArrayList<>();
 		WorldPoint patchTile = null;
 		int bestDistance = Integer.MAX_VALUE;
-		if (cropObject != null)
+		if (cropObject instanceof GameObject)
 		{
-			Point min = cropObject.getSceneMinLocation();
-			Point max = cropObject.getSceneMaxLocation();
+			GameObject gameObject = (GameObject) cropObject;
+			Point min = gameObject.getSceneMinLocation();
+			Point max = gameObject.getSceneMaxLocation();
 			WorldView worldView = client.getTopLevelWorldView();
 			if (worldView != null)
 			{
@@ -451,6 +452,16 @@ public class PatchTracker
 						}
 					}
 				}
+			}
+		}
+		else if (cropObject != null)
+		{
+			WorldPoint point = cropObject.getWorldLocation();
+			if (point != null && point.getPlane() == patch.getPlane())
+			{
+				cropTiles.add(point);
+				patchTile = point;
+				bestDistance = distanceSquared(point.getX(), point.getY(), compareX, compareY);
 			}
 		}
 		if (patchTile == null)
@@ -489,10 +500,19 @@ public class PatchTracker
 				? new WorldPoint(patch.getX(), patch.getY(), patch.getPlane())
 				: object.getWorldLocation();
 		}
-		WorldPoint target = adjacentWalkable(patchTile, area, cropTiles, compareX, compareY,
+		List<WorldPoint> blockedTiles = cropTiles;
+		if (cropObject != null)
+		{
+			List<WorldPoint> allCropTiles = cropTilesFor(patch);
+			if (!allCropTiles.isEmpty())
+			{
+				blockedTiles = allCropTiles;
+			}
+		}
+		WorldPoint target = adjacentWalkable(patchTile, area, blockedTiles, compareX, compareY,
 			leprechaunPoint);
 		log.debug("Target tile for {}: patchTile={} target={} area={} crops={} leprechaun={} at {}",
-			patch.getId(), patchTile, target, area, cropTiles.size(),
+			patch.getId(), patchTile, target, area, blockedTiles.size(),
 			leprechaun == null ? "none" : leprechaun.getName(), leprechaunPoint);
 		return target;
 	}
@@ -570,13 +590,13 @@ public class PatchTracker
 	 * Object the guide should outline: the crop if it can be identified, otherwise the tracked
 	 * farming object for the patch, whichever is closest to the leprechaun/player.
 	 */
-	public GameObject displayObjectFor(PatchDefinition patch)
+	public TileObject displayObjectFor(PatchDefinition patch)
 	{
 		if (patch == null)
 		{
 			return null;
 		}
-		GameObject cached = displayTargets.get(patch.getId());
+		TileObject cached = displayTargets.get(patch.getId());
 		if (cached != null)
 		{
 			return cached;
@@ -592,6 +612,12 @@ public class PatchTracker
 			}
 			displayTargetMisses.remove(patch.getId());
 		}
+		TileObject crop = cropObjectFor(patch);
+		if (crop != null)
+		{
+			displayTargets.put(patch.getId(), crop);
+			return crop;
+		}
 		NPC leprechaun = toolLeprechaunFor(patch);
 		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
 		Player player = client.getLocalPlayer();
@@ -600,45 +626,29 @@ public class PatchTracker
 			: playerPoint != null ? playerPoint.getX() : patch.getX();
 		int compareY = leprechaunPoint != null ? leprechaunPoint.getY()
 			: playerPoint != null ? playerPoint.getY() : patch.getY();
-		GameObject crop = cropObjectFor(patch);
 		GameObject tracked = trackedVarbitObjectFor(patch, compareX, compareY);
-		if (crop == null)
-		{
-			if (tracked == null)
-			{
-				displayTargetMisses.add(patch.getId());
-			}
-			else
-			{
-				displayTargets.put(patch.getId(), tracked);
-			}
-			return tracked;
-		}
 		if (tracked == null)
 		{
-			displayTargets.put(patch.getId(), crop);
-			return crop;
+			displayTargetMisses.add(patch.getId());
 		}
-		WorldPoint cropPoint = crop.getWorldLocation();
-		WorldPoint trackedPoint = tracked.getWorldLocation();
-		GameObject result = distanceSquared(cropPoint.getX(), cropPoint.getY(), compareX, compareY)
-			<= distanceSquared(trackedPoint.getX(), trackedPoint.getY(), compareX, compareY)
-			? crop : tracked;
-		displayTargets.put(patch.getId(), result);
-		return result;
+		else
+		{
+			displayTargets.put(patch.getId(), tracked);
+		}
+		return tracked;
 	}
 
 	/**
 	 * The actual crop object nearest the player/leprechaun. This is what the world overlay
 	 * outlines and what the action icon is drawn on.
 	 */
-	public GameObject cropObjectFor(PatchDefinition patch)
+	public TileObject cropObjectFor(PatchDefinition patch)
 	{
 		if (patch == null)
 		{
 			return null;
 		}
-		GameObject cached = cropTargets.get(patch.getId());
+		TileObject cached = cropTargets.get(patch.getId());
 		if (cached != null)
 		{
 			return cached;
@@ -656,21 +666,17 @@ public class PatchTracker
 		}
 		PatchState state = states.get(patch.getId());
 		Crop crop = state == null ? null : state.getCrop();
+		if (crop == null)
+		{
+			// An empty patch has no crop. The tracked varbit object is the patch itself.
+			return null;
+		}
 		WorldView worldView = client.getTopLevelWorldView();
 		if (worldView == null || worldView.getScene() == null)
 		{
 			return null;
 		}
-		String token = crop == null ? null
-			: crop.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-		NPC leprechaun = toolLeprechaunFor(patch);
-		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
-		Player player = client.getLocalPlayer();
-		WorldPoint playerPoint = player == null ? null : player.getWorldLocation();
-		int compareX = leprechaunPoint != null ? leprechaunPoint.getX()
-			: playerPoint != null ? playerPoint.getX() : patch.getX();
-		int compareY = leprechaunPoint != null ? leprechaunPoint.getY()
-			: playerPoint != null ? playerPoint.getY() : patch.getY();
+		String token = crop.name().toLowerCase(Locale.ROOT).replace('_', ' ');
 		int plane = patch.getPlane();
 		Tile[][][] tiles = worldView.getScene().getTiles();
 		if (plane < 0 || plane >= tiles.length)
@@ -681,9 +687,7 @@ public class PatchTracker
 		int baseY = worldView.getBaseY();
 		int centerX = patch.getX() - baseX;
 		int centerY = patch.getY() - baseY;
-		GameObject best = null;
-		boolean bestNameMatch = false;
-		int bestDistance = Integer.MAX_VALUE;
+		List<TileObject> candidates = new ArrayList<>();
 		for (int x = centerX - 7; x <= centerX + 7; x++)
 		{
 			for (int y = centerY - 7; y <= centerY + 7; y++)
@@ -693,45 +697,68 @@ public class PatchTracker
 				{
 					continue;
 				}
-				GameObject[] objects = tiles[plane][x][y].getGameObjects();
-				if (objects == null)
+				Tile tile = tiles[plane][x][y];
+				GameObject[] objects = tile.getGameObjects();
+				if (objects != null)
 				{
-					continue;
-				}
-				for (GameObject object : objects)
-				{
-					if (object == null)
+					for (GameObject object : objects)
 					{
-						continue;
-					}
-					ObjectComposition definition = client.getObjectDefinition(object.getId());
-					if (definition == null || definition.getName() == null)
-					{
-						continue;
-					}
-					boolean nameMatch = token != null
-						&& definition.getName().toLowerCase(Locale.ROOT).contains(token);
-					if (!nameMatch && !hasFarmingAction(definition))
-					{
-						continue;
-					}
-					WorldPoint location = object.getWorldLocation();
-					if (location == null || location.getPlane() != plane
-						|| distance(location.getX(), location.getY(), patch.getX(),
-							patch.getY()) > 6)
-					{
-						continue;
-					}
-					int objectDistance = distanceSquared(location.getX(), location.getY(),
-						compareX, compareY);
-					if ((nameMatch && !bestNameMatch)
-						|| (nameMatch == bestNameMatch && objectDistance < bestDistance))
-					{
-						bestNameMatch = nameMatch;
-						bestDistance = objectDistance;
-						best = object;
+						addCropCandidate(candidates, object, token, plane,
+							patch.getX(), patch.getY());
 					}
 				}
+				addCropCandidate(candidates, tile.getGroundObject(), token, plane,
+					patch.getX(), patch.getY());
+				addCropCandidate(candidates, tile.getDecorativeObject(), token, plane,
+					patch.getX(), patch.getY());
+				addCropCandidate(candidates, tile.getWallObject(), token, plane,
+					patch.getX(), patch.getY());
+			}
+		}
+		if (candidates.isEmpty())
+		{
+			cropTargetMisses.add(patch.getId());
+			return null;
+		}
+		List<WorldPoint> cluster = cropTilesFor(patch);
+		if (!cluster.isEmpty())
+		{
+			List<TileObject> inCluster = new ArrayList<>();
+			for (TileObject candidate : candidates)
+			{
+				if (objectNearCluster(candidate, cluster))
+				{
+					inCluster.add(candidate);
+				}
+			}
+			if (!inCluster.isEmpty())
+			{
+				candidates = inCluster;
+			}
+		}
+		NPC leprechaun = toolLeprechaunFor(patch);
+		WorldPoint leprechaunPoint = leprechaun == null ? null : leprechaun.getWorldLocation();
+		Player player = client.getLocalPlayer();
+		WorldPoint playerPoint = player == null ? null : player.getWorldLocation();
+		int compareX = leprechaunPoint != null ? leprechaunPoint.getX()
+			: playerPoint != null ? playerPoint.getX() : patch.getX();
+		int compareY = leprechaunPoint != null ? leprechaunPoint.getY()
+			: playerPoint != null ? playerPoint.getY() : patch.getY();
+		TileObject best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (TileObject candidate : candidates)
+		{
+			WorldPoint location = candidate.getWorldLocation();
+			if (location == null)
+			{
+				continue;
+			}
+			int objectDistance = distanceSquared(location.getX(), location.getY(),
+				compareX, compareY);
+			if (objectDistance < bestDistance)
+			{
+				bestDistance = objectDistance;
+				best = candidate;
 			}
 		}
 		if (best == null)
@@ -748,24 +775,38 @@ public class PatchTracker
 		return best;
 	}
 
-	private static boolean hasFarmingAction(ObjectComposition definition)
+	private void addCropCandidate(List<TileObject> candidates, TileObject object, String token,
+		int plane, int patchX, int patchY)
 	{
-		String[] actions = definition.getActions();
-		if (actions == null)
+		if (object == null)
+		{
+			return;
+		}
+		ObjectComposition definition = client.getObjectDefinition(object.getId());
+		if (definition == null || definition.getName() == null
+			|| !definition.getName().toLowerCase(Locale.ROOT).contains(token))
+		{
+			return;
+		}
+		WorldPoint location = object.getWorldLocation();
+		if (location == null || location.getPlane() != plane
+			|| distance(location.getX(), location.getY(), patchX, patchY) > 6)
+		{
+			return;
+		}
+		candidates.add(object);
+	}
+
+	private static boolean objectNearCluster(TileObject object, List<WorldPoint> cluster)
+	{
+		WorldPoint location = object.getWorldLocation();
+		if (location == null)
 		{
 			return false;
 		}
-		for (String action : actions)
+		for (WorldPoint point : cluster)
 		{
-			if (action == null)
-			{
-				continue;
-			}
-			String lower = action.toLowerCase(Locale.ROOT);
-			if (lower.contains("harvest") || lower.contains("pick") || lower.contains("inspect")
-				|| lower.contains("chop") || lower.contains("check") || lower.contains("clear")
-				|| lower.contains("cure") || lower.contains("rake") || lower.contains("plant")
-				|| lower.contains("prune") || lower.contains("health") || lower.contains("pay"))
+			if (distance(location.getX(), location.getY(), point.getX(), point.getY()) <= 1)
 			{
 				return true;
 			}
