@@ -301,6 +301,9 @@ class BraindeadFarmRunPanel extends PluginPanel
 		runWarning.setLineWrap(true);
 		runWarning.setWrapStyleWord(true);
 		runWarning.setRows(3);
+		runWarning.setColumns(1);
+		runWarning.setPreferredSize(new Dimension(1, 60));
+		runWarning.setMinimumSize(new Dimension(0, 60));
 		runWarning.setForeground(WARNING);
 		runWarning.setFont(runWarning.getFont().deriveFont(Font.BOLD, 13f));
 		runWarning.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
