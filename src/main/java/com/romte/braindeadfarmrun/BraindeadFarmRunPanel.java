@@ -4,6 +4,7 @@ import com.romte.braindeadfarmrun.domain.patch.Crop;
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
 import com.romte.braindeadfarmrun.domain.patch.PatchType;
 import com.romte.braindeadfarmrun.domain.patch.SeedSelection;
+import com.romte.braindeadfarmrun.runtime.Perf;
 import com.romte.braindeadfarmrun.runtime.RunSession;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -681,6 +682,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 
 	private void updateRunText()
 	{
+		long started = Perf.start();
 		List<PatchDefinition> stops = session.stops();
 		int current = session.currentIndex();
 		String warning = null;
@@ -766,6 +768,7 @@ class BraindeadFarmRunPanel extends PluginPanel
 			runText.setText(value);
 			runText.setCaretPosition(0);
 		}
+		Perf.slow("Panel.updateRunText", started, 3);
 	}
 
 	void setBottomless(boolean selected)

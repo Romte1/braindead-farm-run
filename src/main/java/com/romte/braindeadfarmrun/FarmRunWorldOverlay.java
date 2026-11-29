@@ -3,6 +3,7 @@ package com.romte.braindeadfarmrun;
 import com.romte.braindeadfarmrun.bank.SupplyPlanner;
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
 import com.romte.braindeadfarmrun.runtime.PatchTracker;
+import com.romte.braindeadfarmrun.runtime.Perf;
 import com.romte.braindeadfarmrun.runtime.RunSession;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -69,6 +70,19 @@ public class FarmRunWorldOverlay extends Overlay
 
 	@Override
 	public Dimension render(Graphics2D graphics)
+	{
+		long started = Perf.start();
+		try
+		{
+			return renderOverlay(graphics);
+		}
+		finally
+		{
+			Perf.slow("FarmRunWorldOverlay.render", started, 2);
+		}
+	}
+
+	private Dimension renderOverlay(Graphics2D graphics)
 	{
 		if (!runSession.isActive())
 		{

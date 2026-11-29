@@ -329,8 +329,8 @@ final class StopGuide
 
 	private static boolean hasCheckHealth(PatchType type)
 	{
-		return type == PatchType.TREE || type == PatchType.HARDWOOD_TREE
-			|| type == PatchType.CALQUAT;
+		return type == PatchType.TREE || type == PatchType.FRUIT_TREE
+			|| type == PatchType.HARDWOOD_TREE || type == PatchType.CALQUAT;
 	}
 
 	private static int rank(Phase phase)

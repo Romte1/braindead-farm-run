@@ -232,10 +232,12 @@ public class RunSession
 
 	private void beginStop()
 	{
+		long started = Perf.start();
 		if (!active || index >= route.size())
 		{
 			guide = null;
 			currentTasks = Collections.emptyList();
+			Perf.slow("RunSession.beginStop(empty)", started, 5);
 			return;
 		}
 		PatchDefinition patch = route.get(index);
@@ -251,22 +253,26 @@ public class RunSession
 		log.debug("Navigation target for {}: {}", patch.getId(), stopNavigationPoint);
 		lastGuideKey = null;
 		updateCurrentTasks();
+		Perf.slow("RunSession.beginStop", started, 5);
 	}
 
 	private void updateCurrentTasks()
 	{
+		long started = Perf.start();
 		if (!active || index >= route.size() || guide == null)
 		{
 			currentTasks = Collections.emptyList();
+			Perf.slow("RunSession.updateCurrentTasks(empty)", started, 2);
 			return;
 		}
 		PatchDefinition patch = route.get(index);
 		if (patch.getType() == PatchType.SEAWEED && !atStop)
 		{
 			currentTasks = Collections.unmodifiableList(seaweedApproachTasks());
+			Perf.slow("RunSession.updateCurrentTasks(seaweed)", started, 2);
 			return;
 		}
-		PatchState state = patchTracker.snapshot().get(patch.getId());
+		PatchState state = patchTracker.stateFor(patch);
 		guide.update(state, patchTracker.isProtected(patch));
 		if (guide.phase() == StopGuide.Phase.PLANT && guide.currentItemName() == null)
 		{
@@ -279,6 +285,7 @@ public class RunSession
 			lastGuideKey = key;
 			log.debug("Guide target for {}: {}", patch.getDisplayName(), key);
 		}
+		Perf.slow("RunSession.updateCurrentTasks", started, 2);
 	}
 
 	private void advanceStop()
@@ -651,6 +658,19 @@ public class RunSession
 
 	@Subscribe
 	public void onGameTick(GameTick event)
+	{
+		long started = Perf.start();
+		try
+		{
+			handleGameTick();
+		}
+		finally
+		{
+			Perf.slow("RunSession.onGameTick", started, 3);
+		}
+	}
+
+	private void handleGameTick()
 	{
 		if (!active)
 		{

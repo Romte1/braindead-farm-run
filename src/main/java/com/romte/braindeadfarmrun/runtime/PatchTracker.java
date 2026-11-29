@@ -173,6 +173,7 @@ public class PatchTracker
 	/** Reads the live varbit for a patch, refreshing state that may have loaded before the scene. */
 	public void refresh(PatchDefinition patch)
 	{
+		long started = Perf.start();
 		if (patch == null)
 		{
 			return;
@@ -192,6 +193,7 @@ public class PatchTracker
 			displayTargetMisses.remove(patch.getId());
 			dirty = true;
 		}
+		Perf.slow("PatchTracker.refresh " + patch.getId(), started, 2);
 	}
 
 	/**
@@ -415,6 +417,7 @@ public class PatchTracker
 	 */
 	public WorldPoint targetTileFor(PatchDefinition patch)
 	{
+		long started = Perf.start();
 		if (patch == null)
 		{
 			return null;
@@ -514,6 +517,7 @@ public class PatchTracker
 		log.debug("Target tile for {}: patchTile={} target={} area={} crops={} leprechaun={} at {}",
 			patch.getId(), patchTile, target, area, blockedTiles.size(),
 			leprechaun == null ? "none" : leprechaun.getName(), leprechaunPoint);
+		Perf.slow("PatchTracker.targetTileFor " + patch.getId(), started, 8);
 		return target;
 	}
 

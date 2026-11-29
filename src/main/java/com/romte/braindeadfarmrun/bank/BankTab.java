@@ -1,5 +1,6 @@
 package com.romte.braindeadfarmrun.bank;
 
+import com.romte.braindeadfarmrun.runtime.Perf;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -443,7 +444,9 @@ public class BankTab
 				return;
 			}
 			log.debug("Bank tab plan computation starting");
+			long started = Perf.start();
 			List<BankSupplyLine> computed = plan.get();
+			Perf.slow("BankTab.plan", started, 10);
 			if (computed == null)
 			{
 				return; // route results are still arriving
