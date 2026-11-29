@@ -309,6 +309,8 @@ class BraindeadFarmRunPanel extends PluginPanel
 		runWarning.setRows(3);
 		runWarning.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
 		runWarning.setAlignmentX(Component.LEFT_ALIGNMENT);
+		runWarning.setPreferredSize(new Dimension(1, 60));
+		runWarning.setMinimumSize(new Dimension(0, 60));
 		runWarning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
 		runWarning.setVisible(false);
 
