@@ -61,9 +61,8 @@ final class StopGuide
 		PatchState.Status status = status();
 		this.initialCrop = initialState == null ? null : initialState.getCrop();
 		Crop paymentCrop = paymentCrop();
-		this.paymentNeeded = !freeProtection && (paymentCrop != null
-			? paymentCrop.needsPayment()
-			: type != PatchType.HERB);
+		this.paymentNeeded = patch.hasProtectionFarmer() && !freeProtection
+			&& (paymentCrop != null ? paymentCrop.needsPayment() : type != PatchType.HERB);
 		this.farmerRemoval = type == PatchType.TREE && status == PatchState.Status.READY;
 		this.rakeNeeded = initialState != null && initialState.isWeedy();
 		this.plantItemName = plannedCrop == null ? null : plannedCrop.getPlantedItemName();

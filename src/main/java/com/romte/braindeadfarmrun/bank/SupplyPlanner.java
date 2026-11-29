@@ -173,7 +173,8 @@ public class SupplyPlanner
 			{
 				add(lines, SupplyGroup.SEEDS, crop.getPlantedItemName(),
 					crop.getSeedsPerPatch(), resolve(crop.getPlantedItemName()), false);
-				if (crop.needsPayment() && !hasFreeProtection(patch))
+				if (crop.needsPayment() && patch.hasProtectionFarmer()
+					&& !hasFreeProtection(patch))
 				{
 					add(lines, SupplyGroup.PAYMENTS, crop.getPaymentItem(),
 						crop.getPaymentQuantity(), resolve(crop.getPaymentItem()), true);

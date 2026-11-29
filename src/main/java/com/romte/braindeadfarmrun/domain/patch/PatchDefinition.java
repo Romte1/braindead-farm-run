@@ -97,6 +97,12 @@ public final class PatchDefinition
 		return bank != null && bank.startsWith("Farming Guild");
 	}
 
+	/** True when this patch has a farmer that can protect it. */
+	public boolean hasProtectionFarmer()
+	{
+		return type != PatchType.HERB && !"harmony_allotment".equals(id);
+	}
+
 	/** True for the allotment and herb patches around Hosidius. */
 	public boolean isHosidius()
 	{

@@ -21,14 +21,14 @@ public class PatchesTest
 	{
 		Map<PatchType, Integer> expected = new EnumMap<>(PatchType.class);
 		expected.put(PatchType.HERB, 10);
-		expected.put(PatchType.ALLOTMENT, 14);
+		expected.put(PatchType.ALLOTMENT, 15);
 		expected.put(PatchType.TREE, 7);
 		expected.put(PatchType.FRUIT_TREE, 7);
 		expected.put(PatchType.CALQUAT, 3);
 		expected.put(PatchType.HARDWOOD_TREE, 4);
 		expected.put(PatchType.SEAWEED, 2);
 
-		assertEquals(47, Patches.all().size());
+		assertEquals(48, Patches.all().size());
 		int total = 0;
 		for (Map.Entry<PatchType, Integer> entry : expected.entrySet())
 		{
@@ -63,6 +63,16 @@ public class PatchesTest
 			assertTrue(patch.getId(), patch.getVarbit() > 0);
 			assertTrue(patch.getId(), patch.isInRegion(patch.getRegionId()));
 		}
+	}
+
+	@Test
+	public void harmonyAllotmentHasNoProtectionFarmer()
+	{
+		PatchDefinition harmony = Patches.byId("harmony_allotment");
+		assertNotNull(harmony);
+		assertEquals(PatchType.ALLOTMENT, harmony.getType());
+		assertFalse(harmony.hasProtectionFarmer());
+		assertTrue(Patches.byId("catherby_allotment_a").hasProtectionFarmer());
 	}
 
 	@Test

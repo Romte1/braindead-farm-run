@@ -76,6 +76,7 @@ public final class Patches
 		new PatchDefinition("hosidius_allotment_b", "Hosidius allotment (south-west)", PatchType.ALLOTMENT, 1732, 3555, 0, new int[]{6967, 6711}, 4772, "AKR", "Hosidius kitchen bank"),
 		new PatchDefinition("varlamore_allotment_a", "Varlamore (Ortus Farm) allotment (north)", PatchType.ALLOTMENT, 1584, 3104, 0, new int[]{6192, 6191, 6193, 6447, 6448, 6449}, 4771, "AJP", "Civitas illa Fortis bank"),
 		new PatchDefinition("varlamore_allotment_b", "Varlamore (Ortus Farm) allotment (south)", PatchType.ALLOTMENT, 1590, 3098, 0, new int[]{6192, 6191, 6193, 6447, 6448, 6449}, 4772, "AJP", "Civitas illa Fortis bank"),
+		new PatchDefinition("harmony_allotment", "Harmony Island allotment", PatchType.ALLOTMENT, 3794, 2836, 0, new int[]{15148}, 4771, null, null),
 		new PatchDefinition("guild_allotment_a", "Farming Guild allotment (north)", PatchType.ALLOTMENT, 1266, 3733, 0, new int[]{4922, 4665, 4666, 4667, 4921, 4923, 5177, 5178, 5179}, 4773, "CIR", "Farming Guild bank"),
 		new PatchDefinition("guild_allotment_b", "Farming Guild allotment (south)", PatchType.ALLOTMENT, 1272, 3727, 0, new int[]{4922, 4665, 4666, 4667, 4921, 4923, 5177, 5178, 5179}, 4774, "CIR", "Farming Guild bank")
 	);
