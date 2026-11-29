@@ -16,6 +16,9 @@ public interface BraindeadFarmRunConfig extends Config
 	String FRUIT_TREE_SEED_KEY = "fruitTreeSeed";
 	String ALLOTMENT_SEED_KEY = "allotmentSeed";
 	String HARDWOOD_SEED_KEY = "hardwoodSeed";
+	String PAY_TREES_KEY = "payProtectionTrees";
+	String PAY_FRUIT_TREES_KEY = "payProtectionFruitTrees";
+	String PAY_HARDWOOD_KEY = "payProtectionHardwood";
 
 	@ConfigSection(
 		name = "Timers",
@@ -49,6 +52,39 @@ public interface BraindeadFarmRunConfig extends Config
 		section = bankSection
 	)
 	default boolean bottomlessCompostBucket()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = PAY_TREES_KEY,
+		name = "Pay to protect trees",
+		description = "Pay the farmer to protect tree patches instead of using compost",
+		hidden = true
+	)
+	default boolean payProtectionTrees()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = PAY_FRUIT_TREES_KEY,
+		name = "Pay to protect fruit trees",
+		description = "Pay the farmer to protect fruit tree patches instead of using compost",
+		hidden = true
+	)
+	default boolean payProtectionFruitTrees()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = PAY_HARDWOOD_KEY,
+		name = "Pay to protect hardwood",
+		description = "Pay the farmer to protect hardwood patches instead of using compost",
+		hidden = true
+	)
+	default boolean payProtectionHardwood()
 	{
 		return true;
 	}

@@ -242,7 +242,7 @@ public class RunSession
 		PatchState state = patchTracker.snapshot().get(patch.getId());
 		guide = new StopGuide(patch, state, seedSelector.cropFor(patch.getType()),
 			supplyPlanner.compostItemName(), compostedPatches.contains(patch.getId()),
-			supplyPlanner.hasFreeProtection(patch));
+			supplyPlanner.hasFreeProtection(patch), supplyPlanner.payProtectionFor(patch));
 		if (paidPatches.contains(patch.getId()))
 		{
 			guide.onPayment();

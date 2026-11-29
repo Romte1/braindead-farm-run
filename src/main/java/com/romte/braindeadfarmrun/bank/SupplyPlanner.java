@@ -171,7 +171,7 @@ public class SupplyPlanner
 				add(lines, SupplyGroup.SEEDS, crop.getPlantedItemName(),
 					crop.getSeedsPerPatch(), resolve(crop.getPlantedItemName()), false);
 				if (crop.needsPayment() && patch.hasProtectionFarmer()
-					&& !hasFreeProtection(patch))
+					&& payProtectionFor(patch) && !hasFreeProtection(patch))
 				{
 					add(lines, SupplyGroup.PAYMENTS, crop.getPaymentItem(),
 						crop.getPaymentQuantity(), resolve(crop.getPaymentItem()), true);
@@ -282,20 +282,51 @@ public class SupplyPlanner
 		return remaining;
 	}
 
+	/** True when the patch should be protected with a paid farmer instead of compost. */
+	public boolean payProtectionFor(PatchDefinition patch)
+	{
+		switch (patch.getType())
+		{
+			case TREE:
+				return config.payProtectionTrees();
+			case FRUIT_TREE:
+				return config.payProtectionFruitTrees();
+			case HARDWOOD_TREE:
+				return config.payProtectionHardwood();
+			default:
+				return true;
+		}
+	}
+
 	/** Number of visited patches that still need a planting, and therefore one compost use. */
-	private static int plantablePatches(List<PatchDefinition> route, Map<String, PatchState> states,
+	private int plantablePatches(List<PatchDefinition> route, Map<String, PatchState> states,
 		Instant now)
 	{
 		int count = 0;
 		for (PatchDefinition patch : route)
 		{
 			PatchState state = states.get(patch.getId());
-			if (state == null || state.statusAt(now) != PatchState.Status.GROWING)
+			if ((state == null || state.statusAt(now) != PatchState.Status.GROWING)
+				&& usesCompost(patch))
 			{
 				count++;
 			}
 		}
 		return count;
+	}
+
+	/** Trees choose one route: paid protection or compost, not both. */
+	private boolean usesCompost(PatchDefinition patch)
+	{
+		switch (patch.getType())
+		{
+			case TREE:
+			case FRUIT_TREE:
+			case HARDWOOD_TREE:
+				return !payProtectionFor(patch);
+			default:
+				return true;
+		}
 	}
 
 	private static boolean hasWeeds(List<PatchDefinition> route, Map<String, PatchState> states)

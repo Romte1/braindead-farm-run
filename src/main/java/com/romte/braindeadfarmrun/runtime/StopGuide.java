@@ -52,7 +52,7 @@ final class StopGuide
 	private String plantItemName;
 
 	StopGuide(PatchDefinition patch, PatchState initialState, Crop plannedCrop,
-		String compostItemName, boolean composted, boolean freeProtection)
+		String compostItemName, boolean composted, boolean freeProtection, boolean payProtection)
 	{
 		this.type = patch.getType();
 		this.state = initialState;
@@ -61,7 +61,9 @@ final class StopGuide
 		PatchState.Status status = status();
 		this.initialCrop = initialState == null ? null : initialState.getCrop();
 		Crop paymentCrop = paymentCrop();
-		this.paymentNeeded = patch.hasProtectionFarmer() && !freeProtection
+		boolean protectionTree = isProtectionTree(type);
+		this.paymentNeeded = (!protectionTree || payProtection) && patch.hasProtectionFarmer()
+			&& !freeProtection
 			&& (paymentCrop != null ? paymentCrop.needsPayment() : type != PatchType.HERB);
 		this.farmerRemoval = (type == PatchType.TREE || type == PatchType.FRUIT_TREE
 			|| type == PatchType.HARDWOOD_TREE) && status == PatchState.Status.READY;
@@ -124,7 +126,7 @@ final class StopGuide
 			steps.add(new Step(Phase.REMOVE, "Rake the weeds."));
 		}
 		if (!composted && status != PatchState.Status.GROWING && compostItemName != null
-			&& !compostItemName.isEmpty())
+			&& !compostItemName.isEmpty() && !(protectionTree && payProtection))
 		{
 			steps.add(new Step(Phase.COMPOST,
 				"Use " + compostItemName + " on the patch."));
@@ -279,6 +281,12 @@ final class StopGuide
 			lines.add(marker + label);
 		}
 		return lines;
+	}
+
+	private static boolean isProtectionTree(PatchType type)
+	{
+		return type == PatchType.TREE || type == PatchType.FRUIT_TREE
+			|| type == PatchType.HARDWOOD_TREE;
 	}
 
 	private Crop paymentCrop()

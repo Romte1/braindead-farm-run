@@ -75,6 +75,9 @@ class BraindeadFarmRunPanel extends PluginPanel
 	private final JCheckBox hardwoodTrees = checkbox("Hardwood trees", true);
 	private final JCheckBox seaweeds = checkbox("Seaweeds", true);
 	private final JCheckBox bottomless = checkbox("Bottomless compost bucket", true);
+	private final JCheckBox payTrees = checkbox("Trees", true);
+	private final JCheckBox payFruitTrees = checkbox("Fruit trees", true);
+	private final JCheckBox payHardwood = checkbox("Hardwood", true);
 	private JComboBox<SeedOption> herbSeeds;
 	private JComboBox<SeedOption> treeSeeds;
 	private JComboBox<SeedOption> fruitTreeSeeds;
@@ -100,6 +103,9 @@ class BraindeadFarmRunPanel extends PluginPanel
 		this.configManager = configManager;
 		this.bankKnown = bankKnown;
 		bottomless.setSelected(config.bottomlessCompostBucket());
+		payTrees.setSelected(config.payProtectionTrees());
+		payFruitTrees.setSelected(config.payProtectionFruitTrees());
+		payHardwood.setSelected(config.payProtectionHardwood());
 
 		setLayout(new BorderLayout());
 		root.setOpaque(false);
@@ -194,6 +200,30 @@ class BraindeadFarmRunPanel extends PluginPanel
 		bottomless.addActionListener(event -> configManager.setConfiguration(
 			BraindeadFarmRunConfig.GROUP, "bottomlessCompostBucket", bottomless.isSelected()));
 		addSetup(c, bottomless, 0, 0, 0, 0);
+
+		addSetup(c, section("Pay for protection"), 10, 0, 0, 0);
+		JPanel protection = new JPanel();
+		protection.setLayout(new BoxLayout(protection, BoxLayout.Y_AXIS));
+		protection.setOpaque(false);
+		protection.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 0));
+		protection.add(payTrees);
+		protection.add(payFruitTrees);
+		protection.add(payHardwood);
+		addSetup(c, protection, 0, 0, 0, 0);
+		payTrees.setToolTipText("Pay the farmer instead of using compost on tree patches.");
+		payFruitTrees.setToolTipText(
+			"Pay the farmer instead of using compost on fruit tree patches.");
+		payHardwood.setToolTipText(
+			"Pay the farmer instead of using compost on hardwood patches.");
+		payTrees.addActionListener(event -> configManager.setConfiguration(
+			BraindeadFarmRunConfig.GROUP, BraindeadFarmRunConfig.PAY_TREES_KEY,
+			payTrees.isSelected()));
+		payFruitTrees.addActionListener(event -> configManager.setConfiguration(
+			BraindeadFarmRunConfig.GROUP, BraindeadFarmRunConfig.PAY_FRUIT_TREES_KEY,
+			payFruitTrees.isSelected()));
+		payHardwood.addActionListener(event -> configManager.setConfiguration(
+			BraindeadFarmRunConfig.GROUP, BraindeadFarmRunConfig.PAY_HARDWOOD_KEY,
+			payHardwood.isSelected()));
 
 		addSetup(c, separator(), 12, 0, 0, 0);
 		addSetup(c, section("Custom Seeds"), 8, 0, 0, 0);
@@ -614,6 +644,9 @@ class BraindeadFarmRunPanel extends PluginPanel
 		hardwoodTrees.setEnabled(enabled);
 		seaweeds.setEnabled(enabled);
 		bottomless.setEnabled(enabled);
+		payTrees.setEnabled(enabled);
+		payFruitTrees.setEnabled(enabled);
+		payHardwood.setEnabled(enabled);
 		herbSeeds.setEnabled(enabled);
 		treeSeeds.setEnabled(enabled);
 		fruitTreeSeeds.setEnabled(enabled);
