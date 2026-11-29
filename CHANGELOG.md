@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.0.0] - 2026-11-29
+
+First public release.
+
+### Added
+
+- Farm run planning and tracking for allotment, herb, tree, fruit tree, calquat, hardwood and
+  seaweed patches.
+- Patch timers with optional import from RuneLite's Time Tracking plugin.
+- Seed selection per patch type, including a **Best** option based on Farming level.
+- Supply planner with grouped items, paid protection, compost selection and bank-tab layout.
+- Split runs for plans that need more than 28 inventory slots, including a bank stop and a
+  second-part bank tab that shows only the remaining supplies.
+- Route planning with teleport selection and optional Shortest Path integration.
+- Seaweed routing through the Fossil Island bank island and the underwater approach.
+- Step-by-step patch guidance, world and inventory highlights, minimap guidance and bank-tab
+  item actions.
+- Paid-protection checkboxes for trees, fruit trees and hardwood, enabled by default.
+- Harmony Island allotment support.
+
+### Fixed
+
+- Fruit trees now stay targeted until Check-health is complete, then switch to the farmer.
+- Hardwood removal defaults to paying the gardener 200 coins; the axe is optional.
+- The split-run warning stays left-aligned, uppercase and within the sidebar width.
+- Crop and farmer targeting across tile object types and patch NPCs.
+- Overlay action-item lookups and per-tick state reads are cached to reduce work on the client
+  thread.
+
 ## [0.1.0] - 2026-11-25
 
 ### Added

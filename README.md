@@ -2,10 +2,10 @@
 
 A RuneLite plugin for planning and tracking **allotment, herb, tree, fruit tree, calquat, hardwood and seaweed** runs.
 
-> Status: development build. Core routing, supplies, timers, bank tab and patch guidance are
-> implemented and being verified in-game. See [PLAN.md](PLAN.md) for the roadmap.
+> Status: v1.0.0. Core routing, supplies, timers, bank tab and patch guidance are implemented.
+> See [PLAN.md](PLAN.md) for the roadmap.
 
-## What it will do
+## What it does
 
 - Track patch states and growth timers for allotments, herbs, trees, fruit trees, calquats,
   hardwood trees and seaweed.
@@ -55,7 +55,14 @@ On Windows:
 
 ## Configuration
 
-The plugin uses the `braindeadfarmrun` config group. Settings will be added as each phase lands.
+The plugin uses the `braindeadfarmrun` config group. The sidebar controls the run types, the
+seed or sapling for each type, and paid protection. RuneLite's plugin settings control Time
+Tracking imports, the bottomless compost bucket and debug logging. Shortest Path is optional;
+when it is installed, the plugin can send each stop to it.
+
+Runs that need more than 28 inventory slots are split into two parts. The first bank tab holds
+only the supplies for part one; after the bank stop, the tab shows only the remaining supplies
+for part two.
 
 ## Development
 

@@ -1,6 +1,6 @@
 # Braindead Farm Run — Plan inicial
 
-> Estado: **aprobado; Fase 1 en curso**.
+> Estado: **v1.0.0, en verificación final y preparación del Plugin Hub**.
 > Fecha: 2026-11-26.
 
 ## 1. Objetivo
@@ -33,7 +33,7 @@ La prioridad es que el plugin sea:
 | Plugin ID resultante | `braindeadfarmrunplugin` |
 | Config group | `braindeadfarmrun` |
 | Licencia | BSD-2-Clause, copyright del autor del plugin |
-| Versión inicial | `0.1.0` |
+| Versión de lanzamiento | `1.0.0` |
 | `build` del Hub | `standard` (sin dependencias extra) |
 | Idioma | English en UI, README, CHANGELOG y comentarios de código |
 | Alcance v1 | Allotment, herbs, tree, fruit tree, calquat, hardwood y seaweed |
@@ -540,9 +540,4 @@ Pendientes menores (se resuelven durante la implementación):
 
 ## 19. Siguiente paso
 
-Plan aprobado. Fase 0 en curso:
-
-1. Generar el repo `Romte1/braindead-farm-run` desde `runelite/example-plugin`.
-2. Renombrar identidad y dejar el esqueleto compilando.
-3. CI, README, LICENSE, CHANGELOG y AGENTS.md.
-4. Después, Fase 1 (dominio + timers) sin tocar aún el banco.
+Plan implementado. v1.0.0 en verificación final y preparación del Plugin Hub:
