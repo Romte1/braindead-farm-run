@@ -6,6 +6,7 @@ import com.romte.braindeadfarmrun.domain.patch.FreeProtection;
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
 import com.romte.braindeadfarmrun.domain.patch.PatchState;
 import com.romte.braindeadfarmrun.domain.patch.PatchType;
+import com.romte.braindeadfarmrun.data.TravelItems;
 import com.romte.braindeadfarmrun.planning.SeedSelector;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,7 +53,8 @@ public class SupplyPlanner
 		VarbitID.RUNE_POUCH_QUANTITY_5, VarbitID.RUNE_POUCH_QUANTITY_6
 	};
 	private static final int[] RUNE_POUCH_IDS = {
-		ItemID.DIVINE_RUNE_POUCH, ItemID.BH_RUNE_POUCH, ItemID.DIVINE_RUNE_POUCH_TROUVER
+		ItemID.DIVINE_RUNE_POUCH, ItemID.BH_RUNE_POUCH,
+		ItemID.DIVINE_RUNE_POUCH_TROUVER, ItemID.BH_RUNE_POUCH_TROUVER
 	};
 	private static final String[][] COMBINATION_RUNES = {
 		{"Mist rune", "Air rune", "Water rune"},
@@ -97,6 +99,45 @@ public class SupplyPlanner
 	public boolean hasFreeProtection(PatchDefinition patch)
 	{
 		return freeProtection.appliesTo(patch);
+	}
+
+	/** True for the varbits that hold the active rune pouch contents. */
+	public static boolean isRunePouchVarbit(int varbit)
+	{
+		for (int id : RUNE_POUCH_TYPE_VARBITS)
+		{
+			if (id == varbit)
+			{
+				return true;
+			}
+		}
+		for (int id : RUNE_POUCH_QTY_VARBITS)
+		{
+			if (id == varbit)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Signature of the active pouch contents. The bank tab uses it to notice a pouch update
+	 * even if the varbit event was missed while the bank was rebuilding.
+	 */
+	public long runePouchSignature()
+	{
+		if (client.getEnum(EnumID.RUNEPOUCH_RUNE) == null)
+		{
+			return Long.MIN_VALUE;
+		}
+		long signature = 0;
+		for (int i = 0; i < RUNE_POUCH_TYPE_VARBITS.length; i++)
+		{
+			signature = signature * 31 + client.getVarbitValue(RUNE_POUCH_TYPE_VARBITS[i]);
+			signature = signature * 31 + client.getVarbitValue(RUNE_POUCH_QTY_VARBITS[i]);
+		}
+		return signature;
 	}
 
 	public List<BankSupplyLine> plan(Set<PatchType> types, Map<String, PatchState> states,
@@ -718,6 +759,14 @@ public class SupplyPlanner
 				addRunes(runeNeeds, 2, 0, 0, 2, 0);
 			}
 		}
+		else
+		{
+			String itemName = TravelItems.itemNameForTransport(display);
+			if (itemName != null)
+			{
+				addTravel(lines, itemName);
+			}
+		}
 	}
 
 	private void addTravel(Map<String, MutableLine> lines, String name)
@@ -796,6 +845,8 @@ public class SupplyPlanner
 				return new int[]{ItemID.TELETAB_HARMONY};
 			case "Harmony island teleport":
 				return new int[]{ItemID.TELETAB_HARMONY};
+			case "Salve Graveyard teleport":
+				return new int[]{ItemID.TELETAB_SALVE};
 			case "Kharedst's memoirs":
 				return new int[]{ItemID.VEOS_KHAREDSTS_MEMOIRS};
 			case "Teleport to house":
@@ -1023,7 +1074,7 @@ public class SupplyPlanner
 		{
 			int quantity = client.getVarbitValue(RUNE_POUCH_QTY_VARBITS[i]);
 			int rune = client.getVarbitValue(RUNE_POUCH_TYPE_VARBITS[i]);
-			if (quantity <= 0 || rune < 0)
+			if (quantity <= 0 || rune <= 0)
 			{
 				continue;
 			}
@@ -1209,7 +1260,8 @@ public class SupplyPlanner
 
 	private static String pouchName(int itemId)
 	{
-		return itemId == ItemID.BH_RUNE_POUCH ? "Rune pouch" : "Divine rune pouch";
+		return itemId == ItemID.BH_RUNE_POUCH || itemId == ItemID.BH_RUNE_POUCH_TROUVER
+			? "Rune pouch" : "Divine rune pouch";
 	}
 
 	private static boolean allNeedsMet(Map<String, Integer> needs)

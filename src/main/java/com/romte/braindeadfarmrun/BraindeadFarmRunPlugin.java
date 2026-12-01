@@ -121,7 +121,7 @@ public class BraindeadFarmRunPlugin extends Plugin
 				patchTracker.snapshot(), runSession.planStops(), runSession.planTeleportLines(),
 				runSession.planRequiredItems());
 			return runSession.isSecondPart() ? supplyPlanner.remainingOnly(plan) : plan;
-		});
+		}, supplyPlanner::runePouchSignature);
 		bankTab.setEnabled(true);
 		overlayManager.add(infoOverlay);
 		overlayManager.add(inventoryWearOverlay);
@@ -174,12 +174,15 @@ public class BraindeadFarmRunPlugin extends Plugin
 			supplyPlanner.refreshQuestState();
 		}
 		boolean active = runSession.isActive();
-		if (active && !wasActive)
+		if (active != wasActive)
 		{
-			lastResultVersion = -1;
+			if (active)
+			{
+				lastResultVersion = -1;
+			}
+			wasActive = active;
+			bankTab.setRunActive(active);
 		}
-		wasActive = active;
-		bankTab.setRunActive(active);
 		if (active && runSession.allResultsReady() && !bankTab.hasPlan())
 		{
 			// Results can arrive before setRunActive(true) is processed. Retry here so a
@@ -235,6 +238,14 @@ public class BraindeadFarmRunPlugin extends Plugin
 		if (event.getVarbitId() == VarbitID.SPELLBOOK)
 		{
 			runSession.refreshTeleportPreference();
+		}
+		if (SupplyPlanner.isRunePouchVarbit(event.getVarbitId()))
+		{
+			bankTab.invalidatePlan();
+			if (bankTab.isBankOpen())
+			{
+				bankTab.refresh();
+			}
 		}
 	}
 

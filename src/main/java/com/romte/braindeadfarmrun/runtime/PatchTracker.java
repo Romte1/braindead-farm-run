@@ -80,6 +80,7 @@ public class PatchTracker
 	private final Set<NPC> leprechauns = new HashSet<>();
 	private final Set<Integer> farmingVarbits = new HashSet<>();
 	private volatile boolean dirty;
+	private volatile long stateVersion;
 
 	@Inject
 	PatchTracker(Client client, ClientThread clientThread, ConfigManager configManager, Gson gson,
@@ -126,6 +127,12 @@ public class PatchTracker
 		dirty = false;
 	}
 
+	/** Increases whenever a farming patch state changes. */
+	public long stateVersion()
+	{
+		return stateVersion;
+	}
+
 	/** Immutable copy of the current patch states, safe to read from the Swing thread. */
 	public Map<String, PatchState> snapshot()
 	{
@@ -165,6 +172,7 @@ public class PatchTracker
 		{
 			states.put(patch.getId(), state.withPaid(true));
 			dirty = true;
+			stateVersion++;
 		}
 	}
 
@@ -189,6 +197,7 @@ public class PatchTracker
 			displayTargets.remove(patch.getId());
 			displayTargetMisses.remove(patch.getId());
 			dirty = true;
+			stateVersion++;
 		}
 	}
 
@@ -1176,6 +1185,7 @@ public class PatchTracker
 				leprechauns.clear();
 				states.clear();
 				observedAt.clear();
+				stateVersion++;
 				break;
 			case LOADING:
 				tracked.clear();
@@ -1187,6 +1197,7 @@ public class PatchTracker
 				displayTargetMisses.clear();
 				farmers.clear();
 				leprechauns.clear();
+				stateVersion++;
 				break;
 			default:
 				break;
@@ -1215,6 +1226,7 @@ public class PatchTracker
 		displayTargets.remove(patch.getId());
 		displayTargetMisses.remove(patch.getId());
 		dirty = true;
+		stateVersion++;
 	}
 
 	private void load()
@@ -1233,8 +1245,10 @@ public class PatchTracker
 		{
 			return;
 		}
+		boolean hadStates = !states.isEmpty();
 		states.clear();
 		observedAt.clear();
+		boolean loaded = false;
 		for (Map.Entry<String, JsonElement> entry : stored.entrySet())
 		{
 			StoredPatch value = gson.fromJson(entry.getValue(), StoredPatch.class);
@@ -1250,7 +1264,12 @@ public class PatchTracker
 				{
 					observedAt.put(entry.getKey(), value.observedAt);
 				}
+				loaded = true;
 			}
+		}
+		if (loaded || hadStates)
+		{
+			stateVersion++;
 		}
 	}
 
@@ -1321,6 +1340,7 @@ public class PatchTracker
 		}
 		if (changed)
 		{
+			stateVersion++;
 			save();
 		}
 	}

@@ -45,6 +45,7 @@ public class FarmRunWorldOverlay extends Overlay
 	private static final int OUTLINE_THICKNESS = 2;
 	private static final int OUTLINE_FEATHERING = 0;
 	private static final int ARROW_GAP = 15;
+	private static final int ROWBOAT_CACHE_TICKS = 4;
 
 	private final Client client;
 	private final RunSession runSession;
@@ -56,6 +57,9 @@ public class FarmRunWorldOverlay extends Overlay
 	private int cachedItemId = -1;
 	private int cachedImageId = -1;
 	private BufferedImage cachedImage;
+	private WorldPoint cachedRowboatAccess;
+	private GameObject cachedRowboat;
+	private int cachedRowboatUntil;
 
 	@Inject
 	FarmRunWorldOverlay(Client client, RunSession runSession, PatchTracker patchTracker,
@@ -102,7 +106,7 @@ public class FarmRunWorldOverlay extends Overlay
 		if (runSession.isSeaweedApproach())
 		{
 			WorldPoint access = runSession.currentNavigationPoint();
-			GameObject rowboat = access == null ? null : findRowboat(access);
+			GameObject rowboat = rowboatAt(access);
 			if (rowboat != null)
 			{
 				outlineRenderer.drawOutline(rowboat, OUTLINE_THICKNESS, GUIDE, OUTLINE_FEATHERING);
@@ -178,6 +182,65 @@ public class FarmRunWorldOverlay extends Overlay
 			return;
 		}
 		drawArrowAbove(graphics, object.getClickbox());
+	}
+
+	/**
+	 * The rowboat has no farming varbit. Cache the result for a few ticks instead of scanning the
+	 * scene on every frame while the player approaches the seaweed patch.
+	 */
+	private GameObject rowboatAt(WorldPoint access)
+	{
+		if (access == null)
+		{
+			cachedRowboatAccess = null;
+			cachedRowboat = null;
+			return null;
+		}
+		int tick = client.getTickCount();
+		if (access.equals(cachedRowboatAccess) && tick < cachedRowboatUntil)
+		{
+			if (cachedRowboat == null || isStillPresent(cachedRowboat))
+			{
+				return cachedRowboat;
+			}
+		}
+		cachedRowboatAccess = access;
+		cachedRowboat = findRowboat(access);
+		cachedRowboatUntil = tick + (cachedRowboat == null ? 1 : ROWBOAT_CACHE_TICKS);
+		return cachedRowboat;
+	}
+
+	private boolean isStillPresent(GameObject object)
+	{
+		WorldPoint location = object.getWorldLocation();
+		WorldView worldView = client.getTopLevelWorldView();
+		if (location == null || worldView == null || worldView.getScene() == null)
+		{
+			return false;
+		}
+		Tile[][][] tiles = worldView.getScene().getTiles();
+		int plane = location.getPlane();
+		int sceneX = location.getX() - worldView.getBaseX();
+		int sceneY = location.getY() - worldView.getBaseY();
+		if (tiles == null || plane < 0 || plane >= tiles.length || tiles[plane] == null
+			|| sceneX < 0 || sceneY < 0 || sceneX >= tiles[plane].length
+			|| sceneY >= tiles[plane][sceneX].length)
+		{
+			return false;
+		}
+		Tile tile = tiles[plane][sceneX][sceneY];
+		if (tile == null || tile.getGameObjects() == null)
+		{
+			return false;
+		}
+		for (GameObject candidate : tile.getGameObjects())
+		{
+			if (candidate == object)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The bank-island rowboat has no farming varbit, so find it around the dive point. */

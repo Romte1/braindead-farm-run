@@ -20,6 +20,8 @@ public class TravelItemsTest
 		assertEquals("Fenkenstrain's Castle",
 			TravelItems.itemNameForTransport("Fenkenstrain's Castle tablet"));
 		assertEquals("Harmony Island", TravelItems.itemNameForTransport("Harmony island tablet"));
+		assertEquals("Salve Graveyard teleport",
+			TravelItems.itemNameForTransport("Salve Graveyard tablet"));
 		assertEquals("Teleport to house",
 			TravelItems.itemNameForTransport("Teleport to house tablet"));
 		assertEquals("Varrock teleport", TravelItems.itemNameForTransport("Varrock tablet"));

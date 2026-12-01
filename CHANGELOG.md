@@ -13,6 +13,16 @@
 
 - Shortest Path is now required to start a run. It is checked only when **START RUN** is pressed.
 - Teleport lines that require an item not in the bank, inventory or equipped gear are hidden.
+- Rune pouch contents are re-read when the pouch changes. Normal, locked and divine pouch
+  variants are supported.
+- Tablet transports without a dedicated mapping, such as Salve Graveyard, are included in the
+  bank plan.
+- Reduced per-frame rowboat scene scans and unnecessary per-tick patch and task refreshes.
+
+### Fixed
+
+- Rune pouch contents could be omitted from the bank tab until the run was restarted.
+- Some tablet transport lines were shown in the route but missing from the bank tab.
 
 ## [1.0.0] - 2026-11-29
 

@@ -32,6 +32,7 @@ import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
@@ -86,6 +87,9 @@ public class RunSession
 	private volatile boolean bankDone;
 	private volatile BankStop bankStop;
 	private WorldPoint lastTarget;
+	private int inventoryVersion;
+	private long observedPatchVersion = -1;
+	private int observedInventoryVersion = -1;
 
 	@Inject
 	RunSession(Client client, ClientThread clientThread, EventBus eventBus,
@@ -642,6 +646,16 @@ public class RunSession
 	}
 
 	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		int id = event.getContainerId();
+		if (id == InventoryID.INV || id == InventoryID.WORN)
+		{
+			inventoryVersion++;
+		}
+	}
+
+	@Subscribe
 	public void onGameTick(GameTick event)
 	{
 		handleGameTick();
@@ -691,8 +705,21 @@ public class RunSession
 			message("At " + target.getDisplayName()
 				+ ". The next stop opens automatically when the steps are done.");
 		}
-		refreshCurrentPatchState(target, location);
-		updateCurrentTasks();
+		long patchVersion = patchTracker.stateVersion();
+		int currentInventoryVersion = inventoryVersion;
+		if (patchVersion != observedPatchVersion)
+		{
+			observedPatchVersion = patchVersion;
+			observedInventoryVersion = currentInventoryVersion;
+			refreshCurrentPatchState(target, location);
+			observedPatchVersion = patchTracker.stateVersion();
+			updateCurrentTasks();
+		}
+		else if (currentInventoryVersion != observedInventoryVersion)
+		{
+			observedInventoryVersion = currentInventoryVersion;
+			updateCurrentTasks();
+		}
 		if (target.getType() == PatchType.SEAWEED && isUnderwater())
 		{
 			// Shortest Path cannot enter the underwater area; the world/minimap arrow takes over.
@@ -780,6 +807,8 @@ public class RunSession
 	{
 		stopOnClientThread(false);
 		supplyPlanner.refreshQuestState();
+		observedPatchVersion = -1;
+		observedInventoryVersion = -1;
 		preparing = true;
 
 		List<PatchDefinition> patches = new ArrayList<>();

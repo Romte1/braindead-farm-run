@@ -93,6 +93,9 @@ public class BankTab
 	private final List<Widget> addedWidgets = new ArrayList<>();
 	private final Map<Widget, BankSupplyLine> lineByWidget = new HashMap<>();
 	private volatile Supplier<List<BankSupplyLine>> plan = Collections::emptyList;
+	private volatile Supplier<Long> pouchVersion = () -> 0L;
+	private volatile long plannedPouchVersion;
+	private volatile boolean pouchVersionKnown;
 	private volatile List<BankSupplyLine> cachedPlan = Collections.emptyList();
 	private volatile Set<Integer> wearItemIds = Collections.emptySet();
 	private volatile boolean planDirty = true;
@@ -119,9 +122,10 @@ public class BankTab
 		this.overlay = overlay;
 	}
 
-	public void startUp(Supplier<List<BankSupplyLine>> plan)
+	public void startUp(Supplier<List<BankSupplyLine>> plan, Supplier<Long> pouchVersion)
 	{
 		this.plan = plan;
+		this.pouchVersion = pouchVersion;
 		overlayManager.add(overlay);
 	}
 
@@ -155,6 +159,7 @@ public class BankTab
 		runActive = active;
 		planDirty = true;
 		planComputed = false;
+		pouchVersionKnown = false;
 		if (!active)
 		{
 			cachedPlan = Collections.emptyList();
@@ -180,6 +185,7 @@ public class BankTab
 	{
 		planDirty = true;
 		planComputed = false;
+		pouchVersionKnown = false;
 		wearItemIds = Collections.emptySet();
 	}
 
@@ -350,6 +356,7 @@ public class BankTab
 			{
 				return;
 			}
+			invalidateIfPouchChanged();
 			computePlanIfDirty();
 			layOut(itemContainer, itemContainer.getDynamicChildren(), cachedPlan);
 		}
@@ -399,6 +406,7 @@ public class BankTab
 		{
 			return;
 		}
+		invalidateIfPouchChanged();
 		computePlanIfDirty();
 		if (!button.isActive())
 		{
@@ -421,6 +429,21 @@ public class BankTab
 		}
 	}
 
+	private void invalidateIfPouchChanged()
+	{
+		if (!planComputed || !pouchVersionKnown)
+		{
+			return;
+		}
+		if (pouchVersion.get() != plannedPouchVersion)
+		{
+			planDirty = true;
+			planComputed = false;
+			pouchVersionKnown = false;
+			wearItemIds = Collections.emptySet();
+		}
+	}
+
 	private void computePlanIfDirty()
 	{
 		if (!planDirty || planComputing)
@@ -437,6 +460,7 @@ public class BankTab
 			{
 				return;
 			}
+			long pouchVersionAtStart = pouchVersion.get();
 			List<BankSupplyLine> computed = plan.get();
 			if (computed == null)
 			{
@@ -455,6 +479,8 @@ public class BankTab
 				}
 			}
 			wearItemIds = Collections.unmodifiableSet(wearIds);
+			plannedPouchVersion = pouchVersionAtStart;
+			pouchVersionKnown = true;
 			planDirty = false;
 			planComputed = true;
 			refresh();
