@@ -40,4 +40,21 @@ public class SupplyPlannerTest
 		assertArrayEquals(new int[]{ItemID.TELETAB_SALVE},
 			SupplyPlanner.explicitIds("Salve Graveyard teleport"));
 	}
+
+	@Test
+	public void resolvesFairyRingStaves()
+	{
+		assertArrayEquals(
+			new int[]{ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF},
+			SupplyPlanner.explicitIds("Dramen staff"));
+	}
+
+	@Test
+	public void detectsFairyRingCodes()
+	{
+		assertTrue(SupplyPlanner.isFairyRingTransport("ALQ", "alq"));
+		assertTrue(SupplyPlanner.isFairyRingTransport("A L Q", "a l q"));
+		assertTrue(SupplyPlanner.isFairyRingTransport("Fairy ring: ALQ", "fairy ring: alq"));
+		assertFalse(SupplyPlanner.isFairyRingTransport("Camelot Teleport", "camelot teleport"));
+	}
 }

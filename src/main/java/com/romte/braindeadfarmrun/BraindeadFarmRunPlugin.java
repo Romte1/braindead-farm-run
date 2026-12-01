@@ -132,7 +132,7 @@ public class BraindeadFarmRunPlugin extends Plugin
 		clientThread.invokeLater(supplyPlanner::refreshQuestState);
 
 		panel = new BraindeadFarmRunPanel(runSession, config, configManager,
-			bankTab::isBankKnown, shortestPathService::isInstalled);
+			bankTab::isBankKnown, bankTab::isBankOpen, shortestPathService::isInstalled);
 		navButton = NavigationButton.builder()
 			.tooltip("Braindead Farm Run")
 			.icon(ImageUtil.loadImageResource(BraindeadFarmRunPlugin.class, "icon.png"))
@@ -183,7 +183,8 @@ public class BraindeadFarmRunPlugin extends Plugin
 			wasActive = active;
 			bankTab.setRunActive(active);
 		}
-		if (active && runSession.allResultsReady() && !bankTab.hasPlan())
+		if (active && runSession.allResultsReady() && !bankTab.hasPlan()
+			&& bankTab.isBankOpen())
 		{
 			// Results can arrive before setRunActive(true) is processed. Retry here so a
 			// fast stop/start cannot leave the panel stuck on CREATING ROUTE.
@@ -220,12 +221,19 @@ public class BraindeadFarmRunPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
-		if (event.getGameState() == GameState.LOGGED_IN
-			|| event.getGameState() == GameState.LOGIN_SCREEN)
+		GameState state = event.getGameState();
+		if (state == GameState.LOGIN_SCREEN
+			|| state == GameState.LOGIN_SCREEN_AUTHENTICATOR
+			|| state == GameState.CONNECTION_LOST
+			|| state == GameState.HOPPING)
+		{
+			runSession.stopForLogout();
+		}
+		if (state == GameState.LOGGED_IN || state == GameState.LOGIN_SCREEN)
 		{
 			bankTab.resetBankKnown();
 		}
-		if (event.getGameState() == GameState.LOGGED_IN)
+		if (state == GameState.LOGGED_IN)
 		{
 			questTicks = 0;
 			clientThread.invokeLater(supplyPlanner::refreshQuestState);
@@ -238,6 +246,18 @@ public class BraindeadFarmRunPlugin extends Plugin
 		if (event.getVarbitId() == VarbitID.SPELLBOOK)
 		{
 			runSession.refreshTeleportPreference();
+		}
+		if (event.getVarbitId() == VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE)
+		{
+			clientThread.invokeLater(() ->
+			{
+				supplyPlanner.refreshQuestState();
+				bankTab.invalidatePlan();
+				if (bankTab.isBankOpen())
+				{
+					bankTab.refresh();
+				}
+			});
 		}
 		if (SupplyPlanner.isRunePouchVarbit(event.getVarbitId()))
 		{
@@ -253,7 +273,7 @@ public class BraindeadFarmRunPlugin extends Plugin
 	public void onPluginMessage(PluginMessage event)
 	{
 		if (!"shortestpath".equals(event.getNamespace()) || !"result".equals(event.getName())
-			|| bankRefreshQueued || !bankTab.isBankOpen())
+			|| bankRefreshQueued)
 		{
 			return;
 		}
@@ -272,8 +292,13 @@ public class BraindeadFarmRunPlugin extends Plugin
 			if (runSession.allResultsReady())
 			{
 				// Build the supply plan once, only after the whole route is known.
+				// Invalidate even while the bank is closed so a later bank open does not
+				// reuse a plan built from an older Shortest Path result.
 				bankTab.invalidatePlan();
-				bankTab.refresh();
+				if (bankTab.isBankOpen())
+				{
+					bankTab.refresh();
+				}
 			}
 		});
 	}
@@ -293,6 +318,7 @@ public class BraindeadFarmRunPlugin extends Plugin
 	@Subscribe
 	public void onWidgetClosed(WidgetClosed event)
 	{
+		bankTab.onWidgetClosed(event);
 		if (event.getGroupId() == InterfaceID.BANKMAIN)
 		{
 			if (runSession.isBankStopPending())

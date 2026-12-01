@@ -420,6 +420,12 @@ public class RunSession
 		clientThread.invokeLater(() -> stopOnClientThread(true));
 	}
 
+	/** Logout/disconnect cleanup: do not write to chat while the player is gone. */
+	public void stopForLogout()
+	{
+		clientThread.invokeLater(() -> stopOnClientThread(false));
+	}
+
 	/** Rebuild the route queries when the player changes spellbook during a run. */
 	public void refreshTeleportPreference()
 	{

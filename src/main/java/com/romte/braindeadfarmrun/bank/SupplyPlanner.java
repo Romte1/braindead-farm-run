@@ -73,7 +73,9 @@ public class SupplyPlanner
 	private final SeedSelector seedSelector;
 	private final Map<String, int[]> resolveCache = new ConcurrentHashMap<>();
 	private final Map<String, int[]> chargedCache = new ConcurrentHashMap<>();
+	private int lastPouchItemId;
 	private volatile boolean magicSecateurs;
+	private volatile boolean fairyRingStaffRequired = true;
 	private volatile FreeProtection freeProtection = FreeProtection.NONE;
 
 	@Inject
@@ -90,6 +92,8 @@ public class SupplyPlanner
 	public void refreshQuestState()
 	{
 		magicSecateurs = Quest.FAIRYTALE_I__GROWING_PAINS.getState(client) == QuestState.FINISHED;
+		fairyRingStaffRequired =
+			client.getVarbitValue(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE) != 1;
 		freeProtection = new FreeProtection(
 			client.getVarbitValue(VarbitID.KOUREND_DIARY_EASY_COMPLETE) == 1,
 			client.getVarbitValue(VarbitID.FALADOR_DIARY_ELITE_COMPLETE) == 1,
@@ -465,9 +469,17 @@ public class SupplyPlanner
 		Map<String, Integer> runeNeeds)
 	{
 		String lower = display.toLowerCase(Locale.ROOT);
+		if (isFairyRingTransport(display, lower))
+		{
+			if (fairyRingStaffRequired)
+			{
+				addTravel(lines, "Dramen staff");
+			}
+			return;
+		}
 		if (lower.contains("soul wars") || lower.contains("minigame")
 			|| lower.contains("grand exchange")
-			|| lower.contains("fairy ring") || lower.contains("spirit tree")
+			|| lower.contains("spirit tree")
 			|| lower.contains("tree gnome village") || lower.contains("walk")
 			|| lower.contains("gnome glider") || lower.contains("canoe")
 			|| lower.contains("charter") || lower.contains("boat")
@@ -769,6 +781,29 @@ public class SupplyPlanner
 		}
 	}
 
+	static boolean isFairyRingTransport(String display, String lower)
+	{
+		if (lower.contains("fairy ring"))
+		{
+			return true;
+		}
+		int letters = 0;
+		for (int i = 0; i < display.length(); i++)
+		{
+			char c = display.charAt(i);
+			if (Character.isWhitespace(c))
+			{
+				continue;
+			}
+			if (c < 'A' || c > 'Z')
+			{
+				return false;
+			}
+			letters++;
+		}
+		return letters == 3;
+	}
+
 	private void addTravel(Map<String, MutableLine> lines, String name)
 	{
 		int[] ids = explicitIds(name);
@@ -833,6 +868,10 @@ public class SupplyPlanner
 				};
 			case "Pendant of ates":
 				return new int[]{ItemID.PENDANT_OF_ATES};
+			case "Dramen staff":
+				return new int[]{
+					ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF
+				};
 			case "Divine rune pouch":
 				return new int[]{ItemID.DIVINE_RUNE_POUCH};
 			case "Draynor Manor":
@@ -1044,6 +1083,17 @@ public class SupplyPlanner
 		}
 		Map<String, Integer> pouch = readRunePouch();
 		int pouchId = pouchItemId(bank, inventory, worn);
+		if (pouchId > 0)
+		{
+			lastPouchItemId = pouchId;
+		}
+		else if (!pouch.isEmpty())
+		{
+			// The bank container is unavailable while the bank is closed. The pouch
+			// contents are still known, so reuse the last seen pouch item id (or the
+			// normal pouch as a fallback) instead of silently dropping the pouch.
+			pouchId = lastPouchItemId > 0 ? lastPouchItemId : ItemID.BH_RUNE_POUCH;
+		}
 		if (pouchId > 0 && !pouch.isEmpty())
 		{
 			boolean used = subtractPouch(runeNeeds, pouch);
@@ -1431,6 +1481,7 @@ public class SupplyPlanner
 			case "Farming cape":
 			case "Eternal teleport crystal":
 			case "Royal seed pod":
+			case "Dramen staff":
 			case "Ectophial":
 				return 0;
 			case "Ring of wealth":

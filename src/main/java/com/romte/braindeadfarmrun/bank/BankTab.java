@@ -27,6 +27,7 @@ import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
+import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
@@ -104,6 +105,7 @@ public class BankTab
 	private volatile boolean enabled;
 	private volatile boolean runActive;
 	private volatile boolean bankKnown;
+	private volatile boolean bankOpen;
 	private boolean layingOut;
 	private boolean planComputing;
 	private boolean scrollUpdateQueued;
@@ -131,7 +133,7 @@ public class BankTab
 
 	public boolean isBankOpen()
 	{
-		return button.isBankOpen();
+		return bankOpen;
 	}
 
 	public boolean isBankKnown()
@@ -142,11 +144,12 @@ public class BankTab
 	public void resetBankKnown()
 	{
 		bankKnown = false;
+		bankOpen = false;
 	}
 
 	public boolean isTabOpen()
 	{
-		return runActive && button.isActive() && button.isBankOpen();
+		return runActive && button.isActive() && bankOpen;
 	}
 
 	/** The bank tab button only exists while a run is active. */
@@ -270,6 +273,7 @@ public class BankTab
 		if (event.getGroupId() == InterfaceID.BANKMAIN)
 		{
 			bankKnown = true;
+			bankOpen = true;
 			if (!enabled)
 			{
 				return;
@@ -311,6 +315,14 @@ public class BankTab
 		else if (event.getScriptId() == ScriptID.BANKMAIN_SEARCH_TOGGLE)
 		{
 			button.onSearchToggled();
+		}
+	}
+
+	public void onWidgetClosed(WidgetClosed event)
+	{
+		if (event.getGroupId() == InterfaceID.BANKMAIN)
+		{
+			bankOpen = false;
 		}
 	}
 
@@ -356,7 +368,8 @@ public class BankTab
 			{
 				return;
 			}
-			invalidateIfPouchChanged();
+			// Do not read the pouch/enums here: this event runs while the bank-building
+			// script is still on the stack. The deferred plan and refresh() do it safely.
 			computePlanIfDirty();
 			layOut(itemContainer, itemContainer.getDynamicChildren(), cachedPlan);
 		}
@@ -402,7 +415,7 @@ public class BankTab
 
 	public void refresh()
 	{
-		if (!runActive || layingOut)
+		if (!runActive || layingOut || !isBankOpen())
 		{
 			return;
 		}
@@ -435,7 +448,8 @@ public class BankTab
 		{
 			return;
 		}
-		if (pouchVersion.get() != plannedPouchVersion)
+		long current = pouchVersion.get();
+		if (current != plannedPouchVersion)
 		{
 			planDirty = true;
 			planComputed = false;
@@ -446,7 +460,7 @@ public class BankTab
 
 	private void computePlanIfDirty()
 	{
-		if (!planDirty || planComputing)
+		if (!planDirty || planComputing || !isBankOpen())
 		{
 			return;
 		}
@@ -456,7 +470,7 @@ public class BankTab
 		clientThread.invokeLater(() ->
 		{
 			planComputing = false;
-			if (!planDirty)
+			if (!planDirty || !isBankOpen())
 			{
 				return;
 			}

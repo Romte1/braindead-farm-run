@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.1] - 2026-12-01
+
+### Changed
+
+- Rune pouch contents are re-read when the pouch changes. Normal, locked and divine pouch
+  variants are supported.
+- Tablet transports without a dedicated mapping, such as Salve Graveyard, are included in the
+  bank plan.
+- Fairy-ring routes now add a Dramen or Lunar staff when Lumbridge & Draynor Elite is not
+  completed.
+- The bank tab is planned only while the bank is open, and **START RUN** reports **Open your
+  bank.** instead of entering the route-building state.
+- Runs stop automatically when the player logs out, disconnects or hops worlds.
+- Reduced per-frame rowboat scene scans and unnecessary per-tick patch and task refreshes.
+
+### Fixed
+
+- Rune pouch contents could be omitted from the bank tab until the run was restarted.
+- Some tablet transport lines were shown in the route but missing from the bank tab.
+- Fairy-ring transports could be shown in the route without the required staff in the bank plan.
+- The bank tab could change between openings when the bank was closed during planning.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
@@ -13,16 +35,6 @@
 
 - Shortest Path is now required to start a run. It is checked only when **START RUN** is pressed.
 - Teleport lines that require an item not in the bank, inventory or equipped gear are hidden.
-- Rune pouch contents are re-read when the pouch changes. Normal, locked and divine pouch
-  variants are supported.
-- Tablet transports without a dedicated mapping, such as Salve Graveyard, are included in the
-  bank plan.
-- Reduced per-frame rowboat scene scans and unnecessary per-tick patch and task refreshes.
-
-### Fixed
-
-- Rune pouch contents could be omitted from the bank tab until the run was restarted.
-- Some tablet transport lines were shown in the route but missing from the bank tab.
 
 ## [1.0.0] - 2026-11-29
 
