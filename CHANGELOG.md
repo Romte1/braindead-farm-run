@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.1.1] - 2026-12-01
+## [1.1.1] - 2026-12-02
 
 ### Changed
 
@@ -8,6 +8,8 @@
   variants are supported.
 - Tablet transports without a dedicated mapping, such as Salve Graveyard, are included in the
   bank plan.
+- Bare charter destinations such as Brimhaven, Ardougne and Catherby no longer create tablet or
+  spell supply lines. Only explicit tablet/teleport lines do.
 - Fairy-ring routes now add a Dramen or Lunar staff when Lumbridge & Draynor Elite is not
   completed.
 - The bank tab is planned only while the bank is open, and **START RUN** reports **Open your
@@ -19,6 +21,7 @@
 
 - Rune pouch contents could be omitted from the bank tab until the run was restarted.
 - Some tablet transport lines were shown in the route but missing from the bank tab.
+- Lumbridge Home Teleport no longer requests spell runes.
 - Fairy-ring transports could be shown in the route without the required staff in the bank plan.
 - The bank tab could change between openings when the bank was closed during planning.
 

@@ -483,7 +483,7 @@ public class SupplyPlanner
 			|| lower.contains("tree gnome village") || lower.contains("walk")
 			|| lower.contains("gnome glider") || lower.contains("canoe")
 			|| lower.contains("charter") || lower.contains("boat")
-			|| lower.contains("magic carpet"))
+			|| lower.contains("magic carpet") || lower.contains("home teleport"))
 		{
 			return;
 		}
@@ -592,13 +592,16 @@ public class SupplyPlanner
 		{
 			addChargedTravel(lines, "Teleport crystal");
 		}
+		// Bare destination names (for example "Brimhaven" or "Ardougne") can come from
+		// charter ships and boats. Only explicit tablet/teleport lines create a supply
+		// requirement; otherwise the transport itself is free or paid in coins.
 		else if (lower.contains("civitas"))
 		{
 			if (lower.contains("tablet"))
 			{
 				addTravel(lines, "Civitas illa Fortis teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 2, 0, 1, 1, 0);
 			}
@@ -609,7 +612,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Kourend castle teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 2, 0, 0, 1, 1);
 			}
@@ -620,7 +623,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Watchtower teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 2, 0, 2, 0, 0);
 			}
@@ -631,7 +634,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Kharyrll teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 2, 0, 0, 0, 0);
 				addRuneNeed(runeNeeds, "Blood rune", 1);
@@ -643,7 +646,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Fishing guild teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 3, 0, 0, 0, 10);
 				addRuneNeed(runeNeeds, "Astral rune", 3);
@@ -655,7 +658,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Varrock teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 1, 3, 0, 1, 0);
 			}
@@ -666,7 +669,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Lumbridge teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 1, 3, 1, 0, 0);
 			}
@@ -677,7 +680,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Falador teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 1, 3, 0, 0, 1);
 			}
@@ -688,7 +691,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Camelot teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 1, 5, 0, 0, 0);
 			}
@@ -699,15 +702,18 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Ardougne teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 2, 0, 0, 0, 2);
 			}
 		}
 		else if (lower.contains("taverley"))
 		{
-			addTravelUse(lines, "Taverley teleport",
-				new int[]{ItemID.NZONE_TELETAB_TAVERLEY});
+			if (lower.contains("tablet") || lower.contains("teleport"))
+			{
+				addTravelUse(lines, "Taverley teleport",
+					new int[]{ItemID.NZONE_TELETAB_TAVERLEY});
+			}
 		}
 		else if (lower.contains("catherby"))
 		{
@@ -716,13 +722,13 @@ public class SupplyPlanner
 				addTravelUse(lines, "Catherby teleport",
 					new int[]{ItemID.LUNAR_TABLET_CATHERBY_TELEPORT});
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 3, 0, 0, 0, 10);
 				addRuneNeed(runeNeeds, "Astral rune", 3);
 			}
 		}
-		else if (lower.contains("brimhaven"))
+		else if (isBrimhavenTabletTransport(lower))
 		{
 			addTravelUse(lines, "Brimhaven teleport",
 				new int[]{ItemID.NZONE_TELETAB_BRIMHAVEN});
@@ -733,7 +739,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Fenkenstrain's castle teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 1, 0, 1, 0, 0);
 				addRuneNeed(runeNeeds, "Soul rune", 1);
@@ -753,7 +759,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Harmony island teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 1, 0, 0, 0, 0);
 				addRuneNeed(runeNeeds, "Nature rune", 1);
@@ -766,7 +772,7 @@ public class SupplyPlanner
 			{
 				addTravel(lines, "Trollheim teleport");
 			}
-			else
+			else if (lower.contains("teleport"))
 			{
 				addRunes(runeNeeds, 2, 0, 0, 2, 0);
 			}
@@ -779,6 +785,16 @@ public class SupplyPlanner
 				addTravel(lines, itemName);
 			}
 		}
+	}
+
+	/**
+	 * A bare "Brimhaven" is the charter-ship destination. Only lines that explicitly name
+	 * a tablet or teleport require the Brimhaven teleport tablet.
+	 */
+	static boolean isBrimhavenTabletTransport(String lower)
+	{
+		return lower.contains("brimhaven")
+			&& (lower.contains("tablet") || lower.contains("teleport"));
 	}
 
 	static boolean isFairyRingTransport(String display, String lower)

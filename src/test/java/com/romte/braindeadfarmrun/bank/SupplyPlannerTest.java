@@ -57,4 +57,12 @@ public class SupplyPlannerTest
 		assertTrue(SupplyPlanner.isFairyRingTransport("Fairy ring: ALQ", "fairy ring: alq"));
 		assertFalse(SupplyPlanner.isFairyRingTransport("Camelot Teleport", "camelot teleport"));
 	}
+
+	@Test
+	public void onlyMapsExplicitBrimhavenTablets()
+	{
+		assertFalse(SupplyPlanner.isBrimhavenTabletTransport("brimhaven"));
+		assertTrue(SupplyPlanner.isBrimhavenTabletTransport("brimhaven tablet"));
+		assertTrue(SupplyPlanner.isBrimhavenTabletTransport("brimhaven teleport"));
+	}
 }
