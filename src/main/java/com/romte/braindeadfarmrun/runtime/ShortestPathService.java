@@ -91,8 +91,9 @@ public class ShortestPathService
 	{
 		Map<String, Object> data = new HashMap<>();
 		Map<String, Object> overrides = new HashMap<>();
+		// Shortest Path coerces enum overrides by their display name, not enum constant name.
 		overrides.put("useTeleportationItems",
-			includeBank ? "INVENTORY_AND_BANK" : "INVENTORY");
+			includeBank ? "Inventory and Bank" : "Inventory");
 		overrides.put("includeBankPath", false);
 		String blocked = blockedTabletsForSpellbook();
 		if (!blocked.isEmpty())

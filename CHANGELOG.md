@@ -9,6 +9,8 @@
   one growth tick.
 - Quetzal whistle transport lines now use the actual whistle items instead of their tradeable
   blueprints. Enhanced, perfected and perfected (i) whistle capacities are now correct.
+- Shortest Path teleport-item overrides now use its display names, so bank planning always
+  queries **Inventory and Bank** regardless of the player's configured teleport-item mode.
 
 ## [1.1.1] - 2026-12-02
 
