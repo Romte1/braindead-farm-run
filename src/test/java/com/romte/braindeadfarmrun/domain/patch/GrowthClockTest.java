@@ -13,6 +13,17 @@ public class GrowthClockTest
 	private static final Instant PLANTED = Instant.parse("2026-01-01T00:00:00Z");
 
 	@Test
+	public void plantingTimeIsAlignedToTheFarmingTick()
+	{
+		Instant changedAt = Instant.parse("2026-12-02T03:43:12Z");
+
+		assertEquals(Instant.parse("2026-12-01T21:20:00Z"),
+			GrowthClock.alignToTick(Crop.TEAK, changedAt, 0));
+		assertEquals(Instant.parse("2026-12-01T21:11:00Z"),
+			GrowthClock.alignToTick(Crop.TEAK, changedAt, 9));
+	}
+
+	@Test
 	public void readyAtUsesGrowthDuration()
 	{
 		assertEquals(PLANTED.plus(Duration.ofMinutes(80)), GrowthClock.readyAt(Crop.GUAM, PLANTED));

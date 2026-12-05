@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.2] - 2026-12-04
+
+### Fixed
+
+- Growth timers now round planting times down to the last farming tick, matching RuneLite's
+  Time Tracking plugin. Patches that are already done are no longer shown as growing for up to
+  one growth tick.
+- Quetzal whistle transport lines now use the actual whistle items instead of their tradeable
+  blueprints. Enhanced, perfected and perfected (i) whistle capacities are now correct.
+
 ## [1.1.1] - 2026-12-02
 
 ### Changed

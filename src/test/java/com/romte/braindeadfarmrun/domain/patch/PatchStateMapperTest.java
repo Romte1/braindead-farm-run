@@ -97,6 +97,20 @@ public class PatchStateMapperTest
 	}
 
 	@Test
+	public void timeTrackingObservationUsesTheFarmTickOffset()
+	{
+		Instant changedAt = Instant.parse("2026-12-02T03:43:12Z");
+
+		PatchState state = PatchStateMapper.applyAt("fossil_hardwood_middle",
+			states.decode(PatchType.HARDWOOD_TREE, 8), null, changedAt, 9);
+
+		assertEquals(Instant.parse("2026-12-01T21:11:00Z"), state.getPlantedAt());
+		assertEquals(Instant.parse("2026-12-04T23:51:00Z"),
+			GrowthClock.readyAt(Crop.TEAK, state.getPlantedAt()));
+		assertEquals(PatchState.Status.READY, state.statusAt(Instant.parse("2026-12-05T00:39:00Z")));
+	}
+
+	@Test
 	public void timeTrackingObservationUsesTheChangeTime()
 	{
 		Instant changedAt = NOW.minus(Duration.ofHours(2));

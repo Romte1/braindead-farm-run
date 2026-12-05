@@ -12,6 +12,20 @@ public final class GrowthClock
 	{
 	}
 
+	/**
+	 * Rounds a planting time down to the last farming tick. RuneLite's Time Tracking plugin uses
+	 * the same alignment because crops only advance on farming ticks.
+	 */
+	public static Instant alignToTick(Crop crop, Instant plantedAt, int offsetMinutes)
+	{
+		int tickMinutes = crop.getType().getTickMinutes();
+		long tickSeconds = tickMinutes * 60L;
+		long offsetSeconds = Math.floorMod(offsetMinutes, tickMinutes) * 60L;
+		long shifted = plantedAt.getEpochSecond() + offsetSeconds;
+		long tick = Math.floorDiv(shifted, tickSeconds) * tickSeconds;
+		return Instant.ofEpochSecond(tick - offsetSeconds);
+	}
+
 	public static Duration growthDuration(Crop crop)
 	{
 		return Duration.ofMinutes(crop.getGrowthMinutes());

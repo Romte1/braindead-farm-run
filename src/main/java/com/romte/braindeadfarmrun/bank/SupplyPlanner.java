@@ -884,6 +884,15 @@ public class SupplyPlanner
 				};
 			case "Pendant of ates":
 				return new int[]{ItemID.PENDANT_OF_ATES};
+			case "Quetzal whistle":
+				// Quetzal whistles are untradeable, so itemManager.search() only returns their
+				// tradeable blueprints. Use the real items explicitly.
+				return new int[]{
+					ItemID.HG_QUETZALWHISTLE_BASIC,
+					ItemID.HG_QUETZALWHISTLE_ENHANCED,
+					ItemID.HG_QUETZALWHISTLE_PERFECTED,
+					ItemID.HG_QUETZALWHISTLE_PERFECTED_INFINITE
+				};
 			case "Dramen staff":
 				return new int[]{
 					ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF
@@ -1535,7 +1544,8 @@ public class SupplyPlanner
 			}
 			String itemName = itemManager.getItemComposition(id).getName();
 			String lower = itemName.toLowerCase(Locale.ROOT);
-			if (lower.contains("eternal"))
+			if (lower.contains("eternal")
+				|| (lower.contains("quetzal") && lower.contains("(i)")))
 			{
 				return Integer.MAX_VALUE;
 			}
@@ -1546,11 +1556,11 @@ public class SupplyPlanner
 			}
 			else if (lower.contains("perfected quetzal"))
 			{
-				best = Math.max(best, 15);
+				best = Math.max(best, 50);
 			}
 			else if (lower.contains("enhanced quetzal"))
 			{
-				best = Math.max(best, 10);
+				best = Math.max(best, 20);
 			}
 			else if (lower.contains("basic quetzal"))
 			{

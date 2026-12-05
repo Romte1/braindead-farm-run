@@ -17,7 +17,13 @@ public final class PatchStateMapper
 	public static PatchState apply(String patchId, PatchStates.Decoded decoded, PatchState previous,
 		Instant now)
 	{
-		return applyAt(patchId, decoded, previous, now);
+		return apply(patchId, decoded, previous, now, 0);
+	}
+
+	public static PatchState apply(String patchId, PatchStates.Decoded decoded, PatchState previous,
+		Instant now, int tickOffsetMinutes)
+	{
+		return applyAt(patchId, decoded, previous, now, tickOffsetMinutes);
 	}
 
 	/**
@@ -26,6 +32,12 @@ public final class PatchStateMapper
 	 */
 	public static PatchState applyAt(String patchId, PatchStates.Decoded decoded,
 		PatchState previous, Instant observedAt)
+	{
+		return applyAt(patchId, decoded, previous, observedAt, 0);
+	}
+
+	public static PatchState applyAt(String patchId, PatchStates.Decoded decoded,
+		PatchState previous, Instant observedAt, int tickOffsetMinutes)
 	{
 		switch (decoded.getState())
 		{
@@ -44,7 +56,8 @@ public final class PatchStateMapper
 				{
 					return previous != null ? previous : PatchState.empty(patchId);
 				}
-				Instant plantedAt = plantedAt(crop, decoded, previous, observedAt);
+				Instant plantedAt = plantedAt(crop, decoded, previous, observedAt,
+					tickOffsetMinutes);
 				boolean paid = previous != null && previous.getCrop() == crop && previous.isPaid();
 				return PatchState.planted(patchId, crop, plantedAt, paid)
 					.withDiseased(decoded.getState() == PatchStates.State.DISEASED)
@@ -58,7 +71,7 @@ public final class PatchStateMapper
 	}
 
 	private static Instant plantedAt(Crop crop, PatchStates.Decoded decoded, PatchState previous,
-		Instant observedAt)
+		Instant observedAt, int tickOffsetMinutes)
 	{
 		if (previous != null && previous.getCrop() == crop && previous.getPlantedAt() != null)
 		{
@@ -82,6 +95,7 @@ public final class PatchStateMapper
 			default:
 				elapsedMinutes = Math.max(0, decoded.getStage() * crop.getType().getTickMinutes());
 		}
-		return observedAt.minus(Duration.ofMinutes(elapsedMinutes));
+		return GrowthClock.alignToTick(crop,
+			observedAt.minus(Duration.ofMinutes(elapsedMinutes)), tickOffsetMinutes);
 	}
 }

@@ -7,6 +7,7 @@ import com.romte.braindeadfarmrun.BraindeadFarmRunConfig;
 import com.romte.braindeadfarmrun.data.PatchLocator;
 import com.romte.braindeadfarmrun.data.Patches;
 import com.romte.braindeadfarmrun.domain.patch.Crop;
+import com.romte.braindeadfarmrun.domain.patch.GrowthClock;
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
 import com.romte.braindeadfarmrun.domain.patch.PatchState;
 import com.romte.braindeadfarmrun.domain.patch.PatchStateMapper;
@@ -61,6 +62,8 @@ public class PatchTracker
 {
 	private static final String STATE_KEY = "patchStates";
 	private static final String TIME_TRACKING_GROUP = "timetracking";
+	private static final String FARM_TICK_OFFSET = "farmTickOffset";
+	private static final String FARM_TICK_OFFSET_PRECISION = "farmTickOffsetPrecision";
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -187,7 +190,8 @@ public class PatchTracker
 		PatchState previous = states.get(patch.getId());
 		Instant now = Instant.now();
 		PatchState next = PatchStateMapper.apply(patch.getId(),
-			PatchStates.get().decode(patch.getType(), value), previous, now);
+			PatchStates.get().decode(patch.getType(), value), previous, now,
+			timeTrackingTickOffset(patch.getType().getTickMinutes()));
 		if (!next.equals(previous))
 		{
 			states.put(patch.getId(), next);
@@ -1218,7 +1222,8 @@ public class PatchTracker
 	{
 		PatchState previous = states.get(patch.getId());
 		PatchState next = PatchStateMapper.apply(patch.getId(),
-			PatchStates.get().decode(patch.getType(), value), previous, now);
+			PatchStates.get().decode(patch.getType(), value), previous, now,
+			timeTrackingTickOffset(patch.getType().getTickMinutes()));
 		states.put(patch.getId(), next);
 		observedAt.put(patch.getId(), now.toEpochMilli());
 		cropTargets.remove(patch.getId());
@@ -1256,7 +1261,7 @@ public class PatchTracker
 			{
 				continue;
 			}
-			PatchState state = value.toState(entry.getKey());
+			PatchState state = value.toState(entry.getKey(), tickOffsetForCrop(value.crop));
 			if (state != null)
 			{
 				states.put(entry.getKey(), state);
@@ -1270,6 +1275,59 @@ public class PatchTracker
 		if (loaded || hadStates)
 		{
 			stateVersion++;
+		}
+	}
+
+	private int tickOffsetForCrop(String cropName)
+	{
+		if (cropName == null)
+		{
+			return 0;
+		}
+		try
+		{
+			return timeTrackingTickOffset(Crop.valueOf(cropName).getType().getTickMinutes());
+		}
+		catch (IllegalArgumentException ex)
+		{
+			return 0;
+		}
+	}
+
+	/**
+	 * Mirrors Time Tracking's farm tick offset selection. The offset is only trusted when its
+	 * precision covers the patch's tick length or is at least 40 minutes.
+	 */
+	private int timeTrackingTickOffset(int tickMinutes)
+	{
+		if (configManager.getRSProfileKey() == null)
+		{
+			return 0;
+		}
+		Integer offset = timeTrackingInt(FARM_TICK_OFFSET);
+		Integer precision = timeTrackingInt(FARM_TICK_OFFSET_PRECISION);
+		if (offset == null || precision == null
+			|| (precision < tickMinutes && precision < 40))
+		{
+			return 0;
+		}
+		return offset;
+	}
+
+	private Integer timeTrackingInt(String key)
+	{
+		String raw = configManager.getRSProfileConfiguration(TIME_TRACKING_GROUP, key);
+		if (raw == null || raw.isEmpty())
+		{
+			return null;
+		}
+		try
+		{
+			return Integer.parseInt(raw);
+		}
+		catch (NumberFormatException ex)
+		{
+			return null;
 		}
 	}
 
@@ -1332,8 +1390,9 @@ public class PatchTracker
 			}
 			else
 			{
-				states.put(patch.getId(),
-					PatchStateMapper.applyAt(patch.getId(), decoded, previous, changedAt));
+				states.put(patch.getId(), PatchStateMapper.applyAt(patch.getId(), decoded,
+					previous, changedAt,
+					timeTrackingTickOffset(patch.getType().getTickMinutes())));
 			}
 			observedAt.put(patch.getId(), changedAtMillis);
 			changed = true;
@@ -1402,7 +1461,7 @@ public class PatchTracker
 			return stored;
 		}
 
-		private PatchState toState(String patchId)
+		private PatchState toState(String patchId, int tickOffsetMinutes)
 		{
 			if (crop == null || plantedAt <= 0)
 			{
@@ -1417,7 +1476,9 @@ public class PatchTracker
 			{
 				return PatchState.empty(patchId);
 			}
-			return PatchState.planted(patchId, value, Instant.ofEpochMilli(plantedAt), paid)
+			Instant aligned = GrowthClock.alignToTick(value, Instant.ofEpochMilli(plantedAt),
+				tickOffsetMinutes);
+			return PatchState.planted(patchId, value, aligned, paid)
 				.withDiseased(diseased)
 				.withDead(dead)
 				.withStump(stump)

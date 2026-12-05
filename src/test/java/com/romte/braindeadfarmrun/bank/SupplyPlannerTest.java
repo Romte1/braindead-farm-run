@@ -42,6 +42,18 @@ public class SupplyPlannerTest
 	}
 
 	@Test
+	public void resolvesActualQuetzalWhistlesInsteadOfBlueprints()
+	{
+		assertArrayEquals(new int[]{
+				ItemID.HG_QUETZALWHISTLE_BASIC,
+				ItemID.HG_QUETZALWHISTLE_ENHANCED,
+				ItemID.HG_QUETZALWHISTLE_PERFECTED,
+				ItemID.HG_QUETZALWHISTLE_PERFECTED_INFINITE
+			},
+			SupplyPlanner.explicitIds("Quetzal whistle"));
+	}
+
+	@Test
 	public void resolvesFairyRingStaves()
 	{
 		assertArrayEquals(
