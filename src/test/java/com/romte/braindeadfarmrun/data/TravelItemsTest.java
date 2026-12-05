@@ -48,6 +48,15 @@ public class TravelItemsTest
 	}
 
 	@Test
+	public void mapsRadaBlessingTransport()
+	{
+		assertEquals("Rada's blessing",
+			TravelItems.itemNameForTransport("Rada's blessing: Kourend Woodland"));
+		assertEquals("Rada's blessing",
+			TravelItems.itemNameForTransport("Rada's blessing: Mount Karuulm"));
+	}
+
+	@Test
 	public void tabletNamesAreCanonicalisedForTheSupplyPlanner()
 	{
 		assertEquals("Falador teleport", TravelItems.itemNameForTransport("Falador tablet"));

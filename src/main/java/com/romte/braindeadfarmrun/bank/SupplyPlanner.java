@@ -549,6 +549,10 @@ public class SupplyPlanner
 		{
 			addChargedTravel(lines, "Pendant of ates");
 		}
+		else if (lower.contains("rada's blessing"))
+		{
+			addTravel(lines, "Rada's blessing");
+		}
 		else if (lower.contains("quetzal"))
 		{
 			addChargedTravel(lines, "Quetzal whistle");
@@ -884,6 +888,11 @@ public class SupplyPlanner
 				};
 			case "Pendant of ates":
 				return new int[]{ItemID.PENDANT_OF_ATES};
+			case "Rada's blessing":
+				return new int[]{
+					ItemID.ZEAH_BLESSING_EASY, ItemID.ZEAH_BLESSING_MEDIUM,
+					ItemID.ZEAH_BLESSING_HARD, ItemID.ZEAH_BLESSING_ELITE
+				};
 			case "Quetzal whistle":
 				// Quetzal whistles are untradeable, so itemManager.search() only returns their
 				// tradeable blueprints. Use the real items explicitly.
@@ -1500,6 +1509,7 @@ public class SupplyPlanner
 		switch (name)
 		{
 			case "Pendant of ates":
+			case "Rada's blessing":
 			case "Xeric's talisman":
 			case "Ardougne cloak":
 			case "Explorer's ring":
@@ -1616,6 +1626,8 @@ public class SupplyPlanner
 			case "Digsite pendant":
 			case "Necklace of passage":
 				return "neck";
+			case "Rada's blessing":
+				return "ammo";
 			case "Combat bracelet":
 				return "hands";
 			default:

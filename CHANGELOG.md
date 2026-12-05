@@ -11,6 +11,8 @@
   blueprints. Enhanced, perfected and perfected (i) whistle capacities are now correct.
 - Shortest Path teleport-item overrides now use its display names, so bank planning always
   queries **Inventory and Bank** regardless of the player's configured teleport-item mode.
+- Rada's blessing transport lines now resolve all Kourend & Kebos diary tiers from the start of
+  the run instead of leaving the blessing out of the bank plan.
 
 ## [1.1.1] - 2026-12-02
 

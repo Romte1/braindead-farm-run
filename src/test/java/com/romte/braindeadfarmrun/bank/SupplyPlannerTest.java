@@ -42,6 +42,16 @@ public class SupplyPlannerTest
 	}
 
 	@Test
+	public void resolvesAllRadaBlessingTiers()
+	{
+		assertArrayEquals(new int[]{
+				ItemID.ZEAH_BLESSING_EASY, ItemID.ZEAH_BLESSING_MEDIUM,
+				ItemID.ZEAH_BLESSING_HARD, ItemID.ZEAH_BLESSING_ELITE
+			},
+			SupplyPlanner.explicitIds("Rada's blessing"));
+	}
+
+	@Test
 	public void resolvesActualQuetzalWhistlesInsteadOfBlueprints()
 	{
 		assertArrayEquals(new int[]{

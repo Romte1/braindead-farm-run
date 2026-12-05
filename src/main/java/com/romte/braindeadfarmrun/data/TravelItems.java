@@ -107,6 +107,10 @@ public final class TravelItems
 		{
 			return "Pendant of ates";
 		}
+		if (lower.contains("rada's blessing"))
+		{
+			return "Rada's blessing";
+		}
 		if (lower.contains("quetzal whistle"))
 		{
 			return "Quetzal whistle";
