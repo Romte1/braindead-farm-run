@@ -158,7 +158,7 @@ public class RunSession
 		List<String> all = new ArrayList<>();
 		for (int i = from; i < to; i++)
 		{
-			all.addAll(shortestPath.transportsFor(i));
+			all.addAll(shortestPath.planTransportsFor(i));
 		}
 		return all;
 	}
@@ -171,9 +171,32 @@ public class RunSession
 		LinkedHashSet<Integer> all = new LinkedHashSet<>();
 		for (int i = from; i < to; i++)
 		{
-			all.addAll(shortestPath.missingItemsFor(i));
+			all.addAll(shortestPath.planMissingItemsFor(i));
 		}
 		return new ArrayList<>(all);
+	}
+
+	public int planCharterCoins()
+	{
+		int from = currentPartStart();
+		int to = Math.min(currentPartEnd(), route.size());
+		int total = 0;
+		for (int i = from; i < to; i++)
+		{
+			total += shortestPath.planCharterCoinsFor(i);
+		}
+		return total;
+	}
+
+	/** Walking distance for the complete route, from the bank-planning results. */
+	public int planTotalTiles()
+	{
+		int total = 0;
+		for (int i = 0; i < route.size(); i++)
+		{
+			total += shortestPath.planPathTilesFor(i);
+		}
+		return total;
 	}
 
 	public int currentIndex()
@@ -932,7 +955,7 @@ public class RunSession
 			// supply-planning hints and can use the static patch coordinate without scanning
 			// the scene for every stop.
 			WorldPoint target = i == index ? navigationPoint(current.get(i)) : point(current.get(i));
-			shortestPath.query(i, legStart, target);
+			shortestPath.querySupply(i, legStart, target);
 			legStart = target;
 		}
 	}

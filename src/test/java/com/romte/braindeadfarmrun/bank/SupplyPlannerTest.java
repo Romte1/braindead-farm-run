@@ -42,6 +42,16 @@ public class SupplyPlannerTest
 	}
 
 	@Test
+	public void resolvesUntradeableTravelItems()
+	{
+		assertArrayEquals(
+			new int[]{ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED},
+			SupplyPlanner.explicitIds("Farming cape"));
+		assertArrayEquals(new int[]{ItemID.MM2_ROYAL_SEED_POD},
+			SupplyPlanner.explicitIds("Royal seed pod"));
+	}
+
+	@Test
 	public void resolvesAllRadaBlessingTiers()
 	{
 		assertArrayEquals(new int[]{

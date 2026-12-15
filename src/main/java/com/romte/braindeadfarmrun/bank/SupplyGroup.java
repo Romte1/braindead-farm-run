@@ -9,5 +9,6 @@ public enum SupplyGroup
 	RUNES,
 	TRAVEL,
 	PAYMENTS,
+	RECOMMENDED,
 	OTHER
 }

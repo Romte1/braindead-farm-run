@@ -82,6 +82,23 @@ public class RoutePlannerTest
 	}
 
 	@Test
+	public void relocatesBlockToAvoidBacktracking()
+	{
+		PatchDefinition first = patch("first", 1000, 0);
+		PatchDefinition second = patch("second", 1100, 0);
+		PatchDefinition third = patch("third", 1200, 0);
+		PatchDefinition behind = patch("behind", -1000, 0);
+
+		List<PatchDefinition> route = RoutePlanner.plan(
+			Arrays.asList(first, second, third, behind), 0, 0);
+
+		assertEquals("behind", route.get(0).getId());
+		assertEquals("first", route.get(1).getId());
+		assertEquals("second", route.get(2).getId());
+		assertEquals("third", route.get(3).getId());
+	}
+
+	@Test
 	public void sameSitePatchesStayTogether()
 	{
 		List<PatchDefinition> patches = new ArrayList<>();

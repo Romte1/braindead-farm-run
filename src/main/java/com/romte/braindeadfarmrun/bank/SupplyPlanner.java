@@ -28,6 +28,7 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
+import net.runelite.api.Skill;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
@@ -145,7 +146,8 @@ public class SupplyPlanner
 	}
 
 	public List<BankSupplyLine> plan(Set<PatchType> types, Map<String, PatchState> states,
-		List<PatchDefinition> route, List<String> transports, List<Integer> requiredItems)
+		List<PatchDefinition> route, List<String> transports, List<Integer> requiredItems,
+		int charterCoins, int totalTiles)
 	{
 		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
 		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
@@ -218,8 +220,7 @@ public class SupplyPlanner
 			{
 				// Gardeners charge 200 coins to instantly remove a grown tree, fruit tree or
 				// hardwood tree; chopping it yourself is optional.
-				add(lines, SupplyGroup.PAYMENTS, "Coins", 200,
-					new int[]{ItemID.COINS}, false);
+				addCoins(lines, 200);
 			}
 		}
 
@@ -231,6 +232,11 @@ public class SupplyPlanner
 		{
 			addRequiredItem(lines, runeNeeds, itemId);
 		}
+		if (charterCoins > 0)
+		{
+			addCoins(lines, charterCoins);
+		}
+		addStaminaRecommendation(lines, bank, inventory, worn, totalTiles);
 		planRunes(lines, runeNeeds, bank, inventory, worn);
 		for (MutableLine line : lines.values())
 		{
@@ -269,7 +275,7 @@ public class SupplyPlanner
 		List<PatchDefinition> route)
 	{
 		List<BankSupplyLine> lines = plan(types, states, route, Collections.emptyList(),
-			Collections.emptyList());
+			Collections.emptyList(), 0, 0);
 		return startingSlots(lines) + TELEPORT_SLOT_RESERVE > INVENTORY_SLOTS;
 	}
 
@@ -888,6 +894,12 @@ public class SupplyPlanner
 				};
 			case "Pendant of ates":
 				return new int[]{ItemID.PENDANT_OF_ATES};
+			case "Farming cape":
+				return new int[]{
+					ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED
+				};
+			case "Royal seed pod":
+				return new int[]{ItemID.MM2_ROYAL_SEED_POD};
 			case "Rada's blessing":
 				return new int[]{
 					ItemID.ZEAH_BLESSING_EASY, ItemID.ZEAH_BLESSING_MEDIUM,
@@ -1399,6 +1411,70 @@ public class SupplyPlanner
 			new int[]{ItemID.MUDSKIPPER_FLIPPERS, ItemID.DARK_FLIPPERS}, false);
 	}
 
+	private static final int[] STAMINA_IDS = {
+		ItemID._4DOSESTAMINA, ItemID._3DOSESTAMINA, ItemID._2DOSESTAMINA, ItemID._1DOSESTAMINA
+	};
+	private static final int[] EXTENDED_STAMINA_IDS = {
+		ItemID._4DOSE2STAMINA, ItemID._3DOSE2STAMINA, ItemID._2DOSE2STAMINA,
+		ItemID._1DOSE2STAMINA
+	};
+
+	private void addStaminaRecommendation(Map<String, MutableLine> lines, ItemContainer bank,
+		ItemContainer inventory, ItemContainer worn, int totalTiles)
+	{
+		if (totalTiles <= 0)
+		{
+			return;
+		}
+		int energy = Math.max(0, Math.min(10000, client.getEnergy()));
+		int weight = Math.max(0, Math.min(64, client.getWeight()));
+		int agility = client.getRealSkillLevel(Skill.AGILITY);
+		double drainPerTick = (60.0 + (67.0 * weight / 64.0)) * (1.0 - (agility / 300.0));
+		double drainPerTile = Math.max(0.01, drainPerTick / 2.0);
+		int baseTiles = (int) Math.floor(energy / drainPerTile);
+		if (totalTiles <= baseTiles)
+		{
+			return;
+		}
+		boolean extended = hasAny(EXTENDED_STAMINA_IDS, bank, inventory, worn);
+		int[] ids = extended ? EXTENDED_STAMINA_IDS : STAMINA_IDS;
+		int effectTiles = extended ? 800 : 400;
+		int doses = (totalTiles - baseTiles + effectTiles - 1) / effectTiles;
+		int dosePerPotion = bestOwnedDose(ids, bank, inventory, worn);
+		int potions = (doses + dosePerPotion - 1) / dosePerPotion;
+		String name = extended ? "Extended stamina potion" : "Stamina potion";
+		add(lines, SupplyGroup.RECOMMENDED, name, Math.max(1, potions), ids, false);
+		setDetails(lines, SupplyGroup.RECOMMENDED, name,
+			"~" + totalTiles + " tiles; ~" + doses + " doses");
+	}
+
+	private boolean hasAny(int[] ids, ItemContainer bank, ItemContainer inventory,
+		ItemContainer worn)
+	{
+		for (int id : ids)
+		{
+			if (count(bank, id) + count(inventory, id) + count(worn, id) > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private int bestOwnedDose(int[] ids, ItemContainer bank, ItemContainer inventory,
+		ItemContainer worn)
+	{
+		for (int i = 0; i < ids.length; i++)
+		{
+			int id = ids[i];
+			if (count(bank, id) + count(inventory, id) + count(worn, id) > 0)
+			{
+				return 4 - i;
+			}
+		}
+		return 4;
+	}
+
 	private void addCompost(Map<String, MutableLine> lines, ItemContainer bank,
 		ItemContainer inventory, ItemContainer worn, int uses)
 	{
@@ -1463,6 +1539,23 @@ public class SupplyPlanner
 			: candidates.stream().mapToInt(ItemPrice::getId).toArray();
 		resolveCache.put(name, result);
 		return result;
+	}
+
+	private static void addCoins(Map<String, MutableLine> lines, int amount)
+	{
+		if (amount <= 0)
+		{
+			return;
+		}
+		for (MutableLine line : lines.values())
+		{
+			if ("Coins".equals(line.name))
+			{
+				line.need += amount;
+				return;
+			}
+		}
+		add(lines, SupplyGroup.PAYMENTS, "Coins", amount, new int[]{ItemID.COINS}, false);
 	}
 
 	private static void add(Map<String, MutableLine> lines, SupplyGroup group, String name, int need,

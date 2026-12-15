@@ -3,6 +3,7 @@ package com.romte.braindeadfarmrun.planning;
 import com.romte.braindeadfarmrun.domain.patch.PatchDefinition;
 import com.romte.braindeadfarmrun.domain.patch.PatchType;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,17 +92,25 @@ public final class RoutePlanner
 	private static List<PatchDefinition> routeClusters(List<PatchDefinition> patches, int startX,
 		int startY)
 	{
-		List<List<PatchDefinition>> groups = clusters(patches);
-		List<PatchDefinition> route = new ArrayList<>(patches.size());
+		List<List<PatchDefinition>> groups = greedyBlockOrder(clusters(patches), startX, startY);
+		List<List<PatchDefinition>> ordered = optimizeBlockOrder(groups, startX, startY);
+		return flattenBlocks(ordered, startX, startY);
+	}
+
+	private static List<List<PatchDefinition>> greedyBlockOrder(
+		List<List<PatchDefinition>> groups, int startX, int startY)
+	{
+		List<List<PatchDefinition>> remaining = new ArrayList<>(groups);
+		List<List<PatchDefinition>> ordered = new ArrayList<>(groups.size());
 		int x = startX;
 		int y = startY;
-		while (!groups.isEmpty())
+		while (!remaining.isEmpty())
 		{
 			int bestGroup = 0;
 			int bestDistance = Integer.MAX_VALUE;
-			for (int i = 0; i < groups.size(); i++)
+			for (int i = 0; i < remaining.size(); i++)
 			{
-				for (PatchDefinition patch : groups.get(i))
+				for (PatchDefinition patch : remaining.get(i))
 				{
 					int distance = distance(x, y, patch.getX(), patch.getY());
 					if (distance < bestDistance)
@@ -111,12 +120,110 @@ public final class RoutePlanner
 					}
 				}
 			}
-			List<PatchDefinition> group = groups.remove(bestGroup);
-			List<PatchDefinition> ordered = nearestOrder(group, x, y);
-			route.addAll(ordered);
-			PatchDefinition last = ordered.get(ordered.size() - 1);
+			List<PatchDefinition> group = remaining.remove(bestGroup);
+			ordered.add(group);
+			List<PatchDefinition> groupOrder = nearestOrder(group, x, y);
+			PatchDefinition last = groupOrder.get(groupOrder.size() - 1);
 			x = last.getX();
 			y = last.getY();
+		}
+		return ordered;
+	}
+
+	/**
+	 * Improves the greedy block order with 2-opt reversals and single-block relocation. Blocks are
+	 * kept atomic so nearby patches remain grouped, and only coordinate distances are evaluated.
+	 * This adds no Shortest Path queries; the route is planned once and its cost stays negligible.
+	 */
+	private static List<List<PatchDefinition>> optimizeBlockOrder(
+		List<List<PatchDefinition>> initial, int startX, int startY)
+	{
+		if (initial.size() < 2)
+		{
+			return initial;
+		}
+		List<List<PatchDefinition>> best = new ArrayList<>(initial);
+		int bestCost = routeCost(best, startX, startY);
+		boolean improved = true;
+		while (improved)
+		{
+			improved = false;
+			for (int i = 0; i < best.size() - 1; i++)
+			{
+				for (int j = i + 1; j < best.size(); j++)
+				{
+					Collections.reverse(best.subList(i, j + 1));
+					int cost = routeCost(best, startX, startY);
+					if (cost < bestCost)
+					{
+						bestCost = cost;
+						improved = true;
+					}
+					else
+					{
+						Collections.reverse(best.subList(i, j + 1));
+					}
+				}
+			}
+			for (int from = 0; from < best.size(); from++)
+			{
+				List<PatchDefinition> block = best.remove(from);
+				for (int to = 0; to < best.size() + 1; to++)
+				{
+					if (to == from)
+					{
+						continue;
+					}
+					best.add(to, block);
+					int cost = routeCost(best, startX, startY);
+					if (cost < bestCost)
+					{
+						bestCost = cost;
+						improved = true;
+						break;
+					}
+					best.remove(to);
+				}
+				if (!best.contains(block))
+				{
+					best.add(Math.min(from, best.size()), block);
+				}
+			}
+		}
+		return best;
+	}
+
+	private static int routeCost(List<List<PatchDefinition>> blocks, int startX, int startY)
+	{
+		int cost = 0;
+		int x = startX;
+		int y = startY;
+		for (List<PatchDefinition> block : blocks)
+		{
+			for (PatchDefinition patch : nearestOrder(block, x, y))
+			{
+				cost += distance(x, y, patch.getX(), patch.getY());
+				x = patch.getX();
+				y = patch.getY();
+			}
+		}
+		return cost;
+	}
+
+	private static List<PatchDefinition> flattenBlocks(List<List<PatchDefinition>> blocks,
+		int startX, int startY)
+	{
+		List<PatchDefinition> route = new ArrayList<>();
+		int x = startX;
+		int y = startY;
+		for (List<PatchDefinition> block : blocks)
+		{
+			for (PatchDefinition patch : nearestOrder(block, x, y))
+			{
+				route.add(patch);
+				x = patch.getX();
+				y = patch.getY();
+			}
 		}
 		return route;
 	}

@@ -513,10 +513,22 @@ public class BankTab
 
 		List<BankSupplyLine> equipment = new ArrayList<>();
 		List<BankSupplyLine> inventoryLines = new ArrayList<>();
+		List<BankSupplyLine> recommended = new ArrayList<>();
 		Set<Integer> planned = new HashSet<>();
 		for (BankSupplyLine line : lines)
 		{
-			(line.wear ? equipment : inventoryLines).add(line);
+			if (line.wear)
+			{
+				equipment.add(line);
+			}
+			else if (line.group == SupplyGroup.RECOMMENDED)
+			{
+				recommended.add(line);
+			}
+			else
+			{
+				inventoryLines.add(line);
+			}
 			for (int id : line.itemIds)
 			{
 				planned.add(id);
@@ -529,6 +541,7 @@ public class BankTab
 		}
 		equipment.sort(Comparator.comparingInt(line -> groupRank(line.group)));
 		inventoryLines.sort(Comparator.comparingInt(line -> groupRank(line.group)));
+		recommended.sort(Comparator.comparingInt(line -> groupRank(line.group)));
 
 		LinkedHashSet<Integer> rest = new LinkedHashSet<>();
 		for (Item item : bank.getItems())
@@ -558,6 +571,11 @@ public class BankTab
 		{
 			height = addHeader(itemContainer, "Inventory", height);
 			height = drawSection(itemContainer, inventoryLines, height, nextWidget, pending, bank);
+		}
+		if (!recommended.isEmpty())
+		{
+			height = addHeader(itemContainer, "Recommended", height);
+			height = drawSection(itemContainer, recommended, height, nextWidget, pending, bank);
 		}
 
 		if (!rest.isEmpty())
@@ -655,8 +673,10 @@ public class BankTab
 				return 4;
 			case PAYMENTS:
 				return 5;
-			default:
+			case RECOMMENDED:
 				return 6;
+			default:
+				return 7;
 		}
 	}
 
@@ -721,6 +741,21 @@ public class BankTab
 		if (lower.contains("eternal"))
 		{
 			return 1000;
+		}
+		if (lower.contains("quetzal whistle"))
+		{
+			if (lower.contains("perfected"))
+			{
+				return lower.contains("(i)") ? 400 : 300;
+			}
+			if (lower.contains("enhanced"))
+			{
+				return 200;
+			}
+			if (lower.contains("basic"))
+			{
+				return 100;
+			}
 		}
 		int open = name.lastIndexOf('(');
 		int close = name.lastIndexOf(')');

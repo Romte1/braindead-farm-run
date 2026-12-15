@@ -119,7 +119,8 @@ public class BraindeadFarmRunPlugin extends Plugin
 			}
 			List<BankSupplyLine> plan = supplyPlanner.plan(runSession.selectedTypes(),
 				patchTracker.snapshot(), runSession.planStops(), runSession.planTeleportLines(),
-				runSession.planRequiredItems());
+				runSession.planRequiredItems(), runSession.planCharterCoins(),
+				runSession.planTotalTiles());
 			return runSession.isSecondPart() ? supplyPlanner.remainingOnly(plan) : plan;
 		}, supplyPlanner::runePouchSignature);
 		bankTab.setEnabled(true);
@@ -366,19 +367,22 @@ public class BraindeadFarmRunPlugin extends Plugin
 		{
 			return;
 		}
-		if ("bottomlessCompostBucket".equals(event.getKey()))
+		boolean bottomlessChanged = "bottomlessCompostBucket".equals(event.getKey());
+		if (bottomlessChanged || isSeedKey(event.getKey()) || isProtectionKey(event.getKey()))
 		{
 			bankTab.invalidatePlan();
-			bankTab.refresh();
-			if (panel != null)
+			// ConfigChanged is posted on the caller thread; panel changes originate on AWT.
+			clientThread.invokeLater(() ->
+			{
+				if (bankTab.isBankOpen())
+				{
+					bankTab.refresh();
+				}
+			});
+			if (bottomlessChanged && panel != null)
 			{
 				panel.setBottomless(config.bottomlessCompostBucket());
 			}
-		}
-		else if (isSeedKey(event.getKey()))
-		{
-			bankTab.invalidatePlan();
-			bankTab.refresh();
 		}
 	}
 
@@ -389,6 +393,13 @@ public class BraindeadFarmRunPlugin extends Plugin
 			|| BraindeadFarmRunConfig.FRUIT_TREE_SEED_KEY.equals(key)
 			|| BraindeadFarmRunConfig.ALLOTMENT_SEED_KEY.equals(key)
 			|| BraindeadFarmRunConfig.HARDWOOD_SEED_KEY.equals(key);
+	}
+
+	private static boolean isProtectionKey(String key)
+	{
+		return BraindeadFarmRunConfig.PAY_TREES_KEY.equals(key)
+			|| BraindeadFarmRunConfig.PAY_FRUIT_TREES_KEY.equals(key)
+			|| BraindeadFarmRunConfig.PAY_HARDWOOD_KEY.equals(key);
 	}
 
 	@Provides

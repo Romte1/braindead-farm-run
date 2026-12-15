@@ -749,6 +749,11 @@ class BraindeadFarmRunPanel extends PluginPanel
 				? "Withdraw the second-part supplies, then close the bank.\n\n"
 				: "Withdraw the first-part supplies, then close the bank.\n\n");
 		}
+		int totalTiles = session.planTotalTiles();
+		if (totalTiles > 0)
+		{
+			text.append("Route distance: ~").append(totalTiles).append(" tiles\n\n");
+		}
 		int stopCount = session.isBankStopPending() ? 0 : stops.size();
 		for (int i = 0; i < stopCount; i++)
 		{

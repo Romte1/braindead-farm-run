@@ -1,6 +1,7 @@
 package com.romte.braindeadfarmrun.runtime;
 
 import com.romte.braindeadfarmrun.bank.SupplyPlanner;
+import com.romte.braindeadfarmrun.data.CharterFares;
 import com.romte.braindeadfarmrun.data.TravelItems;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +42,7 @@ public class ShortestPathService
 	private static final String NAMESPACE = "shortestpath";
 	private static final String PLUGIN_CLASS = "shortestpath.ShortestPathPlugin";
 	private static final String ID_PREFIX = "braindead-";
+	private static final String PLAN_PREFIX = ID_PREFIX + "plan-";
 	private static final int SPELLBOOK_STANDARD = 0;
 	private static final int SPELLBOOK_ANCIENT = 1;
 	private static final int SPELLBOOK_LUNAR = 2;
@@ -52,6 +54,7 @@ public class ShortestPathService
 	private final ItemManager itemManager;
 	private final PluginManager pluginManager;
 	private final Map<String, QueryResult> results = new ConcurrentHashMap<>();
+	private final Map<String, QueryResult> planResults = new ConcurrentHashMap<>();
 	private final Map<String, int[]> itemIdCache = new ConcurrentHashMap<>();
 	private volatile int resultVersion;
 
@@ -189,8 +192,19 @@ public class ShortestPathService
 
 	public void query(int index, WorldPoint start, WorldPoint target)
 	{
+		query(id(index), start, target);
+	}
+
+	/** Queries the Inventory-and-Bank result used to build the bank tab. */
+	public void querySupply(int index, WorldPoint start, WorldPoint target)
+	{
+		query(planId(index), start, target);
+	}
+
+	private void query(String id, WorldPoint start, WorldPoint target)
+	{
 		Map<String, Object> data = new HashMap<>();
-		data.put("id", id(index));
+		data.put("id", id);
 		data.put("start", start);
 		data.put("target", target);
 		eventBus.post(new PluginMessage(NAMESPACE, "query", data));
@@ -198,32 +212,64 @@ public class ShortestPathService
 
 	public boolean hasResult(int index)
 	{
-		return results.containsKey(id(index));
+		return results.containsKey(id(index)) || planResults.containsKey(planId(index));
+	}
+
+	private QueryResult resultFor(int index)
+	{
+		QueryResult result = results.get(id(index));
+		return result != null ? result : planResults.get(planId(index));
 	}
 
 	public boolean reached(int index)
 	{
-		QueryResult result = results.get(id(index));
+		QueryResult result = resultFor(index);
 		return result != null && result.reached;
 	}
 
 	public List<String> transportsFor(int index)
 	{
-		QueryResult result = results.get(id(index));
+		QueryResult result = resultFor(index);
+		return result == null ? Collections.emptyList() : result.transports;
+	}
+
+	public List<String> planTransportsFor(int index)
+	{
+		QueryResult result = planResults.get(planId(index));
 		return result == null ? Collections.emptyList() : result.transports;
 	}
 
 	public List<Integer> missingItemsFor(int index)
 	{
-		QueryResult result = results.get(id(index));
+		QueryResult result = resultFor(index);
 		return result == null ? Collections.emptyList() : result.missingItems;
+	}
+
+	public List<Integer> planMissingItemsFor(int index)
+	{
+		QueryResult result = planResults.get(planId(index));
+		return result == null ? Collections.emptyList() : result.missingItems;
+	}
+
+	public int planPathTilesFor(int index)
+	{
+		QueryResult result = planResults.get(planId(index));
+		return result == null ? 0 : result.pathTiles;
+	}
+
+	public int planCharterCoinsFor(int index)
+	{
+		QueryResult result = planResults.get(planId(index));
+		return result == null ? 0 : result.charterCoins;
 	}
 
 	public void clearResults()
 	{
 		results.clear();
+		planResults.clear();
 	}
 
+	/** Clears only the navigation result; the bank-plan result is kept. */
 	public void clearResult(int index)
 	{
 		results.remove(id(index));
@@ -255,7 +301,9 @@ public class ShortestPathService
 			return;
 		}
 
+		boolean cabinFever = Quest.CABIN_FEVER.getState(client) == QuestState.FINISHED;
 		List<String> lines = new ArrayList<>();
+		int charterCoins = 0;
 		for (Object entry : (List<?>) resultTransports)
 		{
 			if (entry instanceof Map)
@@ -265,6 +313,7 @@ public class ShortestPathService
 					&& isTransportAvailable((String) display))
 				{
 					lines.add((String) display);
+					charterCoins += charterFare((Map<?, ?>) entry, cabinFever);
 				}
 			}
 		}
@@ -281,12 +330,62 @@ public class ShortestPathService
 			}
 		}
 		boolean reached = Boolean.TRUE.equals(data.get("reached"));
-		QueryResult next = new QueryResult(reached, lines, missingItems);
-		QueryResult previous = results.put((String) id, next);
-		if (!next.equals(previous))
+		int pathTiles = pathTiles(data.get("path"));
+		QueryResult next = new QueryResult(reached, lines, missingItems, pathTiles,
+			charterCoins);
+		String resultId = (String) id;
+		if (resultId.startsWith(PLAN_PREFIX))
 		{
-			resultVersion++;
+			QueryResult previous = planResults.put(resultId, next);
+			if (!next.equals(previous))
+			{
+				resultVersion++;
+			}
 		}
+		else
+		{
+			results.put(resultId, next);
+		}
+	}
+
+	private static int charterFare(Map<?, ?> entry, boolean cabinFever)
+	{
+		Object origin = entry.get("origin");
+		Object destination = entry.get("destination");
+		if (!(origin instanceof WorldPoint) || !(destination instanceof WorldPoint))
+		{
+			return 0;
+		}
+		WorldPoint from = (WorldPoint) origin;
+		WorldPoint to = (WorldPoint) destination;
+		return CharterFares.fare(from.getX(), from.getY(), from.getPlane(), to.getX(), to.getY(),
+			to.getPlane(), cabinFever);
+	}
+
+	private static int pathTiles(Object path)
+	{
+		if (!(path instanceof List))
+		{
+			return 0;
+		}
+		int tiles = 0;
+		WorldPoint previous = null;
+		for (Object entry : (List<?>) path)
+		{
+			if (!(entry instanceof WorldPoint))
+			{
+				continue;
+			}
+			WorldPoint point = (WorldPoint) entry;
+			if (previous != null && previous.getPlane() == point.getPlane()
+				&& Math.abs(previous.getX() - point.getX())
+					+ Math.abs(previous.getY() - point.getY()) == 1)
+			{
+				tiles++;
+			}
+			previous = point;
+		}
+		return tiles;
 	}
 
 	private boolean isTransportAvailable(String display)
@@ -373,17 +472,27 @@ public class ShortestPathService
 		return ID_PREFIX + index;
 	}
 
+	private static String planId(int index)
+	{
+		return PLAN_PREFIX + index;
+	}
+
 	private static final class QueryResult
 	{
 		private final boolean reached;
 		private final List<String> transports;
 		private final List<Integer> missingItems;
+		private final int pathTiles;
+		private final int charterCoins;
 
-		private QueryResult(boolean reached, List<String> transports, List<Integer> missingItems)
+		private QueryResult(boolean reached, List<String> transports, List<Integer> missingItems,
+			int pathTiles, int charterCoins)
 		{
 			this.reached = reached;
 			this.transports = Collections.unmodifiableList(transports);
 			this.missingItems = Collections.unmodifiableList(missingItems);
+			this.pathTiles = pathTiles;
+			this.charterCoins = charterCoins;
 		}
 
 		@Override
@@ -398,14 +507,15 @@ public class ShortestPathService
 				return false;
 			}
 			QueryResult result = (QueryResult) other;
-			return reached == result.reached && transports.equals(result.transports)
+			return reached == result.reached && pathTiles == result.pathTiles
+				&& charterCoins == result.charterCoins && transports.equals(result.transports)
 				&& missingItems.equals(result.missingItems);
 		}
 
 		@Override
 		public int hashCode()
 		{
-			return Objects.hash(reached, transports, missingItems);
+			return Objects.hash(reached, transports, missingItems, pathTiles, charterCoins);
 		}
 	}
 }

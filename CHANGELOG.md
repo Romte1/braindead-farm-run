@@ -13,6 +13,20 @@
   queries **Inventory and Bank** regardless of the player's configured teleport-item mode.
 - Rada's blessing transport lines now resolve all Kourend & Kebos diary tiers from the start of
   the run instead of leaving the blessing out of the bank plan.
+- Farming cape and royal seed pod transports now resolve their real untradeable item IDs.
+- Shortest Path keeps the Inventory and Bank supply result separate from the inventory-only
+  navigation result, so reopening the bank no longer drops bank-only transport items.
+- Config changes that affect the supply plan are refreshed on the client thread, including paid
+  protection toggles.
+- Quetzal whistle tiers are ranked by capacity when choosing the bank tab icon.
+- Charter ship legs now add their exact coin cost to the bank plan, including Cabin Fever's
+  half-fare discount and the current route's full walking distance.
+- The bank tab shows a **Recommended** section with stamina potion guidance when the route
+  requires more run energy than the player currently has; extended stamina is preferred when
+  the player owns it.
+- Route ordering now applies a bounded 2-opt and block-relocation pass on the existing patch
+  groups, preserving Farming Guild, seaweed, no-harvest and split-run restrictions without
+  adding Shortest Path queries.
 
 ## [1.1.1] - 2026-12-02
 
