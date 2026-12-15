@@ -1,18 +1,9 @@
 # Changelog
 
-## [1.1.2] - 2026-12-04
+## [1.1.3] - 2026-12-14
 
 ### Fixed
 
-- Growth timers now round planting times down to the last farming tick, matching RuneLite's
-  Time Tracking plugin. Patches that are already done are no longer shown as growing for up to
-  one growth tick.
-- Quetzal whistle transport lines now use the actual whistle items instead of their tradeable
-  blueprints. Enhanced, perfected and perfected (i) whistle capacities are now correct.
-- Shortest Path teleport-item overrides now use its display names, so bank planning always
-  queries **Inventory and Bank** regardless of the player's configured teleport-item mode.
-- Rada's blessing transport lines now resolve all Kourend & Kebos diary tiers from the start of
-  the run instead of leaving the blessing out of the bank plan.
 - Farming cape and royal seed pod transports now resolve their real untradeable item IDs.
 - Shortest Path keeps the Inventory and Bank supply result separate from the inventory-only
   navigation result, so reopening the bank no longer drops bank-only transport items.
@@ -27,6 +18,20 @@
 - Route ordering now applies a bounded 2-opt and block-relocation pass on the existing patch
   groups, preserving Farming Guild, seaweed, no-harvest and split-run restrictions without
   adding Shortest Path queries.
+
+## [1.1.2] - 2026-12-04
+
+### Fixed
+
+- Growth timers now round planting times down to the last farming tick, matching RuneLite's
+  Time Tracking plugin. Patches that are already done are no longer shown as growing for up to
+  one growth tick.
+- Quetzal whistle transport lines now use the actual whistle items instead of their tradeable
+  blueprints. Enhanced, perfected and perfected (i) whistle capacities are now correct.
+- Shortest Path teleport-item overrides now use its display names, so bank planning always
+  queries **Inventory and Bank** regardless of the player's configured teleport-item mode.
+- Rada's blessing transport lines now resolve all Kourend & Kebos diary tiers from the start of
+  the run instead of leaving the blessing out of the bank plan.
 
 ## [1.1.1] - 2026-12-02
 
