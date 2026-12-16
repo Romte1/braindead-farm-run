@@ -320,7 +320,7 @@ public class RunSession
 			return;
 		}
 		beginStop();
-		sendCurrentTarget();
+		refreshRouteFromPlayer(true);
 	}
 
 	private void beginBankStop()
@@ -365,7 +365,7 @@ public class RunSession
 			atStop = false;
 			routeReady = true;
 			beginStop();
-			refreshRouteFromPlayer();
+			refreshRouteFromPlayer(false);
 			if (index < route.size())
 			{
 				message("Bank stop complete. Next: " + route.get(index).getDisplayName());
@@ -375,7 +375,9 @@ public class RunSession
 
 	public List<String> teleportsFor(int stopIndex)
 	{
-		List<String> lines = shortestPath.transportsFor(stopIndex);
+		List<String> lines = routeReady && stopIndex == index
+			? shortestPath.navigationTransportsFor(stopIndex)
+			: shortestPath.transportsFor(stopIndex);
 		if (lines.isEmpty())
 		{
 			return Collections.emptyList();
@@ -425,12 +427,22 @@ public class RunSession
 
 	public boolean hasShortestPathResult(int stopIndex)
 	{
-		return routeReady && shortestPath.hasResult(stopIndex);
+		if (!routeReady)
+		{
+			return false;
+		}
+		return stopIndex == index ? shortestPath.hasNavigationResult(stopIndex)
+			: shortestPath.hasResult(stopIndex);
 	}
 
 	public boolean reachedShortestPath(int stopIndex)
 	{
-		return routeReady && shortestPath.reached(stopIndex);
+		if (!routeReady)
+		{
+			return false;
+		}
+		return stopIndex == index ? shortestPath.navigationReached(stopIndex)
+			: shortestPath.reached(stopIndex);
 	}
 
 	public boolean routeReady()
@@ -466,7 +478,7 @@ public class RunSession
 		requeryCurrentStop();
 	}
 
-	private void refreshRouteFromPlayer()
+	private void refreshRouteFromPlayer(boolean announce)
 	{
 		if (!active || index >= route.size())
 		{
@@ -476,13 +488,13 @@ public class RunSession
 		WorldPoint start = player == null ? null : player.getWorldLocation();
 		if (start == null)
 		{
-			sendCurrentTarget(false);
+			sendCurrentTarget(announce);
 			return;
 		}
 		shortestPath.applyTeleportMode(false);
 		shortestPath.clearResult(index);
 		shortestPath.query(index, start, navigationPoint(route.get(index)));
-		sendCurrentTarget(false);
+		sendCurrentTarget(announce);
 	}
 
 	private void requeryCurrentStop()

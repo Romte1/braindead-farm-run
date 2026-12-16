@@ -2,6 +2,7 @@ package com.romte.braindeadfarmrun.runtime;
 
 import com.romte.braindeadfarmrun.bank.SupplyPlanner;
 import com.romte.braindeadfarmrun.data.CharterFares;
+import com.romte.braindeadfarmrun.data.ShipFares;
 import com.romte.braindeadfarmrun.data.TravelItems;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -215,6 +216,12 @@ public class ShortestPathService
 		return results.containsKey(id(index)) || planResults.containsKey(planId(index));
 	}
 
+	/** True only after the inventory-only navigation query for this leg has returned. */
+	public boolean hasNavigationResult(int index)
+	{
+		return results.containsKey(id(index));
+	}
+
 	private QueryResult resultFor(int index)
 	{
 		QueryResult result = results.get(id(index));
@@ -231,6 +238,18 @@ public class ShortestPathService
 	{
 		QueryResult result = resultFor(index);
 		return result == null ? Collections.emptyList() : result.transports;
+	}
+
+	public List<String> navigationTransportsFor(int index)
+	{
+		QueryResult result = results.get(id(index));
+		return result == null ? Collections.emptyList() : result.transports;
+	}
+
+	public boolean navigationReached(int index)
+	{
+		QueryResult result = results.get(id(index));
+		return result != null && result.reached;
 	}
 
 	public List<String> planTransportsFor(int index)
@@ -313,7 +332,7 @@ public class ShortestPathService
 					&& isTransportAvailable((String) display))
 				{
 					lines.add((String) display);
-					charterCoins += charterFare((Map<?, ?>) entry, cabinFever);
+					charterCoins += transportCoins((Map<?, ?>) entry, cabinFever);
 				}
 			}
 		}
@@ -348,7 +367,7 @@ public class ShortestPathService
 		}
 	}
 
-	private static int charterFare(Map<?, ?> entry, boolean cabinFever)
+	private static int transportCoins(Map<?, ?> entry, boolean cabinFever)
 	{
 		Object origin = entry.get("origin");
 		Object destination = entry.get("destination");
@@ -358,8 +377,14 @@ public class ShortestPathService
 		}
 		WorldPoint from = (WorldPoint) origin;
 		WorldPoint to = (WorldPoint) destination;
-		return CharterFares.fare(from.getX(), from.getY(), from.getPlane(), to.getX(), to.getY(),
-			to.getPlane(), cabinFever);
+		int charterFare = CharterFares.fare(from.getX(), from.getY(), from.getPlane(),
+			to.getX(), to.getY(), to.getPlane(), cabinFever);
+		if (charterFare > 0)
+		{
+			return charterFare;
+		}
+		return ShipFares.fare(from.getX(), from.getY(), from.getPlane(), to.getX(), to.getY(),
+			to.getPlane());
 	}
 
 	private static int pathTiles(Object path)

@@ -710,15 +710,15 @@ public class PatchTracker
 					for (GameObject object : objects)
 					{
 						addCropCandidate(candidates, object, token, plane,
-							patch.getX(), patch.getY());
+							patch.getX(), patch.getY(), patch.getVarbit());
 					}
 				}
 				addCropCandidate(candidates, tile.getGroundObject(), token, plane,
-					patch.getX(), patch.getY());
+					patch.getX(), patch.getY(), patch.getVarbit());
 				addCropCandidate(candidates, tile.getDecorativeObject(), token, plane,
-					patch.getX(), patch.getY());
+					patch.getX(), patch.getY(), patch.getVarbit());
 				addCropCandidate(candidates, tile.getWallObject(), token, plane,
-					patch.getX(), patch.getY());
+					patch.getX(), patch.getY(), patch.getVarbit());
 			}
 		}
 		if (candidates.isEmpty())
@@ -779,7 +779,7 @@ public class PatchTracker
 	}
 
 	private void addCropCandidate(List<TileObject> candidates, TileObject object, String token,
-		int plane, int patchX, int patchY)
+		int plane, int patchX, int patchY, int varbit)
 	{
 		if (object == null)
 		{
@@ -787,6 +787,7 @@ public class PatchTracker
 		}
 		ObjectComposition definition = client.getObjectDefinition(object.getId());
 		if (definition == null || definition.getName() == null
+			|| definition.getVarbitId() != varbit
 			|| !definition.getName().toLowerCase(Locale.ROOT).contains(token))
 		{
 			return;
@@ -856,12 +857,15 @@ public class PatchTracker
 				{
 					for (GameObject object : objects)
 					{
-						addCropTiles(found, seen, object, token, worldView);
+						addCropTiles(found, seen, object, token, worldView, patch.getVarbit());
 					}
 				}
-				addCropTiles(found, seen, tile.getGroundObject(), token, worldView);
-				addCropTiles(found, seen, tile.getDecorativeObject(), token, worldView);
-				addCropTiles(found, seen, tile.getWallObject(), token, worldView);
+				addCropTiles(found, seen, tile.getGroundObject(), token, worldView,
+					patch.getVarbit());
+				addCropTiles(found, seen, tile.getDecorativeObject(), token, worldView,
+					patch.getVarbit());
+				addCropTiles(found, seen, tile.getWallObject(), token, worldView,
+					patch.getVarbit());
 			}
 		}
 		if (found.isEmpty())
@@ -891,7 +895,7 @@ public class PatchTracker
 	}
 
 	private void addCropTiles(List<WorldPoint> found, Set<Long> seen, TileObject object,
-		String cropToken, WorldView worldView)
+		String cropToken, WorldView worldView, int varbit)
 	{
 		if (object == null)
 		{
@@ -899,6 +903,7 @@ public class PatchTracker
 		}
 		ObjectComposition definition = client.getObjectDefinition(object.getId());
 		if (definition == null || definition.getName() == null
+			|| definition.getVarbitId() != varbit
 			|| !definition.getName().toLowerCase(Locale.ROOT).contains(cropToken))
 		{
 			return;

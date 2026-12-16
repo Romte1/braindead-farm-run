@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.4] - 2026-12-15
+
+### Fixed
+
+- Fixed ship and ferry fares from Shortest Path, such as Captain Barnaby's 30-coin Brimhaven
+  ferry, are now included in the required coins.
+- Advancing to a new stop after the bank closes now recalculates its inventory-only navigation
+  hints, so bank-visit hops such as Soul Wars no longer replace the teleport Shortest Path
+  actually uses.
+- Crop outlines now require the patch's farming varbit, so decorative trees such as the yews in
+  Falador Park are no longer selected instead of the farming patch tree.
+
 ## [1.1.3] - 2026-12-14
 
 ### Fixed
