@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.5] - 2026-12-17
+
+### Fixed
+
+- Charged travel items now declare all charge variants explicitly, so owned pieces such as
+  `Ring of dueling(7)` are used instead of falling back to a missing full-charge variant.
+- Bank item selection checks the bank first, then inventory and equipped items, and ignores
+  zero-quantity placeholders when counting owned supplies.
+
 ## [1.1.4] - 2026-12-15
 
 ### Fixed

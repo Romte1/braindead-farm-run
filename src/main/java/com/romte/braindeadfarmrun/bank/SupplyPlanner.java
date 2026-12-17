@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
 import net.runelite.api.EnumID;
+import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Quest;
@@ -894,6 +895,59 @@ public class SupplyPlanner
 				};
 			case "Pendant of ates":
 				return new int[]{ItemID.PENDANT_OF_ATES};
+			case "Ring of wealth":
+				return new int[]{
+					ItemID.RING_OF_WEALTH_5, ItemID.RING_OF_WEALTH_4, ItemID.RING_OF_WEALTH_3,
+					ItemID.RING_OF_WEALTH_2, ItemID.RING_OF_WEALTH_1
+				};
+			case "Skills necklace":
+				return new int[]{
+					ItemID.JEWL_NECKLACE_OF_SKILLS_6, ItemID.JEWL_NECKLACE_OF_SKILLS_5,
+					ItemID.JEWL_NECKLACE_OF_SKILLS_4, ItemID.JEWL_NECKLACE_OF_SKILLS_3,
+					ItemID.JEWL_NECKLACE_OF_SKILLS_2, ItemID.JEWL_NECKLACE_OF_SKILLS_1
+				};
+			case "Slayer ring":
+				return new int[]{
+					ItemID.SLAYER_RING_8, ItemID.SLAYER_RING_7, ItemID.SLAYER_RING_6,
+					ItemID.SLAYER_RING_5, ItemID.SLAYER_RING_4, ItemID.SLAYER_RING_3,
+					ItemID.SLAYER_RING_2, ItemID.SLAYER_RING_1, ItemID.SLAYER_RING_ETERNAL
+				};
+			case "Ring of dueling":
+				return new int[]{
+					ItemID.RING_OF_DUELING_8, ItemID.RING_OF_DUELING_7, ItemID.RING_OF_DUELING_6,
+					ItemID.RING_OF_DUELING_5, ItemID.RING_OF_DUELING_4, ItemID.RING_OF_DUELING_3,
+					ItemID.RING_OF_DUELING_2, ItemID.RING_OF_DUELING_1
+				};
+			case "Games necklace":
+				return new int[]{
+					ItemID.NECKLACE_OF_MINIGAMES_8, ItemID.NECKLACE_OF_MINIGAMES_7,
+					ItemID.NECKLACE_OF_MINIGAMES_6, ItemID.NECKLACE_OF_MINIGAMES_5,
+					ItemID.NECKLACE_OF_MINIGAMES_4, ItemID.NECKLACE_OF_MINIGAMES_3,
+					ItemID.NECKLACE_OF_MINIGAMES_2, ItemID.NECKLACE_OF_MINIGAMES_1
+				};
+			case "Combat bracelet":
+				return new int[]{
+					ItemID.JEWL_BRACELET_OF_COMBAT_6, ItemID.JEWL_BRACELET_OF_COMBAT_5,
+					ItemID.JEWL_BRACELET_OF_COMBAT_4, ItemID.JEWL_BRACELET_OF_COMBAT_3,
+					ItemID.JEWL_BRACELET_OF_COMBAT_2, ItemID.JEWL_BRACELET_OF_COMBAT_1
+				};
+			case "Amulet of glory":
+				return new int[]{
+					ItemID.AMULET_OF_GLORY_6, ItemID.AMULET_OF_GLORY_5,
+					ItemID.AMULET_OF_GLORY_4, ItemID.AMULET_OF_GLORY_3,
+					ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_1
+				};
+			case "Burning amulet":
+				return new int[]{
+					ItemID.BURNING_AMULET_5, ItemID.BURNING_AMULET_4, ItemID.BURNING_AMULET_3,
+					ItemID.BURNING_AMULET_2, ItemID.BURNING_AMULET_1
+				};
+			case "Necklace of passage":
+				return new int[]{
+					ItemID.NECKLACE_OF_PASSAGE_5, ItemID.NECKLACE_OF_PASSAGE_4,
+					ItemID.NECKLACE_OF_PASSAGE_3, ItemID.NECKLACE_OF_PASSAGE_2,
+					ItemID.NECKLACE_OF_PASSAGE_1
+				};
 			case "Farming cape":
 				return new int[]{
 					ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED
@@ -1748,14 +1802,32 @@ public class SupplyPlanner
 		{
 			return 0;
 		}
-		int total = container.count(itemId);
+		int total = positiveCount(container, itemId);
 		ItemComposition def = itemManager.getItemComposition(itemId);
 		if (def != null)
 		{
 			int noted = def.getLinkedNoteId();
 			if (noted > 0 && noted != itemId)
 			{
-				total += container.count(noted);
+				total += positiveCount(container, noted);
+			}
+		}
+		return total;
+	}
+
+	private static int positiveCount(ItemContainer container, int itemId)
+	{
+		Item[] items = container.getItems();
+		if (items == null)
+		{
+			return 0;
+		}
+		int total = 0;
+		for (Item item : items)
+		{
+			if (item != null && item.getId() == itemId && item.getQuantity() > 0)
+			{
+				total += item.getQuantity();
 			}
 		}
 		return total;

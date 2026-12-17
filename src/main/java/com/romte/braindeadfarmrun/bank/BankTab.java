@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.ChatMessageType;
@@ -508,6 +510,8 @@ public class BankTab
 		{
 			return;
 		}
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
 		lineByWidget.clear();
 		hideBankWidgets(itemContainer, itemWidgets);
 
@@ -565,17 +569,20 @@ public class BankTab
 		if (!equipment.isEmpty())
 		{
 			height = addHeader(itemContainer, "To Equip", height);
-			height = drawSection(itemContainer, equipment, height, nextWidget, pending, bank);
+			height = drawSection(itemContainer, equipment, height, nextWidget, pending, bank,
+				inventory, worn);
 		}
 		if (!inventoryLines.isEmpty())
 		{
 			height = addHeader(itemContainer, "Inventory", height);
-			height = drawSection(itemContainer, inventoryLines, height, nextWidget, pending, bank);
+			height = drawSection(itemContainer, inventoryLines, height, nextWidget, pending, bank,
+				inventory, worn);
 		}
 		if (!recommended.isEmpty())
 		{
 			height = addHeader(itemContainer, "Recommended", height);
-			height = drawSection(itemContainer, recommended, height, nextWidget, pending, bank);
+			height = drawSection(itemContainer, recommended, height, nextWidget, pending, bank,
+				inventory, worn);
 		}
 
 		if (!rest.isEmpty())
@@ -632,7 +639,8 @@ public class BankTab
 	}
 
 	private int drawSection(Widget itemContainer, List<BankSupplyLine> lines, int height,
-		int[] nextWidget, List<PendingText> pending, ItemContainer bank)
+		int[] nextWidget, List<PendingText> pending, ItemContainer bank,
+		ItemContainer inventory, ItemContainer worn)
 	{
 		int added = 0;
 		for (BankSupplyLine line : lines)
@@ -642,7 +650,7 @@ public class BankTab
 			{
 				break;
 			}
-			drawItem(widget, displayItem(line, bank), bank, line);
+			drawItem(widget, displayItem(line, bank, inventory, worn), bank, line);
 			placeItem(widget, added++, height, PLANNED_ROW_SPACING);
 			pending.add(neededText(widget, line));
 			if (line.noted)
@@ -680,57 +688,87 @@ public class BankTab
 		}
 	}
 
-	private int displayItem(BankSupplyLine line, ItemContainer bank)
+	private int displayItem(BankSupplyLine line, ItemContainer bank, ItemContainer inventory,
+		ItemContainer worn)
 	{
-		int best = line.itemIds[0];
-		int bestScore = -1;
-		int bestCount = -1;
-		for (int id : line.itemIds)
+		int best = selectDisplayVariant(line.itemIds, this::variantName,
+			id -> count(bank, id), id -> count(inventory, id) + count(worn, id));
+		int noted = notedId(best);
+		if (count(bank, best) > 0)
 		{
-			int count = count(bank, id);
-			if (count <= 0)
-			{
-				continue;
-			}
-			int noted = notedId(id);
-			int display = id;
 			if (line.noted && noted > 0 && bank.count(noted) > 0)
 			{
-				display = noted;
+				return noted;
 			}
-			else if (bank.count(id) <= 0 && noted > 0)
+			if (bank.count(best) <= 0 && noted > 0)
 			{
-				display = noted;
-			}
-			int score = variantScore(id);
-			if (score > bestScore || (score == bestScore && count > bestCount))
-			{
-				best = display;
-				bestScore = score;
-				bestCount = count;
-			}
-		}
-		if (bestScore < 0)
-		{
-			for (int id : line.itemIds)
-			{
-				int score = variantScore(id);
-				if (score > bestScore)
-				{
-					best = id;
-					bestScore = score;
-				}
+				return noted;
 			}
 		}
 		return best;
 	}
 
-	/** Prefer charged jewellery variants and the highest tier over an uncharged or low tier one. */
-	private int variantScore(int itemId)
+	/**
+	 * Prefer the best variant present in the bank, then fall back to the best variant already
+	 * carried, and only use the highest catalog tier when the player owns none of them.
+	 */
+	static int selectDisplayVariant(int[] itemIds, IntFunction<String> nameOf,
+		ToIntFunction<Integer> bankCount, ToIntFunction<Integer> carriedCount)
 	{
-		return variantScoreForName(client.getItemDefinition(itemId).getName());
+		int bank = bestAvailableVariant(itemIds, nameOf, bankCount);
+		if (bank >= 0)
+		{
+			return bank;
+		}
+		int carried = bestAvailableVariant(itemIds, nameOf, carriedCount);
+		if (carried >= 0)
+		{
+			return carried;
+		}
+		int fallback = itemIds[0];
+		int fallbackScore = variantScoreForName(nameOf.apply(fallback));
+		for (int id : itemIds)
+		{
+			int score = variantScoreForName(nameOf.apply(id));
+			if (score > fallbackScore)
+			{
+				fallback = id;
+				fallbackScore = score;
+			}
+		}
+		return fallback;
 	}
 
+	private static int bestAvailableVariant(int[] itemIds, IntFunction<String> nameOf,
+		ToIntFunction<Integer> count)
+	{
+		int best = -1;
+		int bestScore = -1;
+		int bestCount = -1;
+		for (int id : itemIds)
+		{
+			int owned = count.applyAsInt(id);
+			if (owned <= 0)
+			{
+				continue;
+			}
+			int score = variantScoreForName(nameOf.apply(id));
+			if (score > bestScore || (score == bestScore && owned > bestCount))
+			{
+				best = id;
+				bestScore = score;
+				bestCount = owned;
+			}
+		}
+		return best;
+	}
+
+	private String variantName(int itemId)
+	{
+		return client.getItemDefinition(itemId).getName();
+	}
+
+	/** Prefer charged jewellery variants and the highest tier over an uncharged or low tier one. */
 	static int variantScoreForName(String name)
 	{
 		String lower = name.toLowerCase(Locale.ROOT);
@@ -907,11 +945,29 @@ public class BankTab
 		{
 			return 0;
 		}
-		int total = container.count(itemId);
+		int total = positiveCount(container, itemId);
 		int noted = notedId(itemId);
 		if (noted > 0 && noted != itemId)
 		{
-			total += container.count(noted);
+			total += positiveCount(container, noted);
+		}
+		return total;
+	}
+
+	private static int positiveCount(ItemContainer container, int itemId)
+	{
+		Item[] items = container.getItems();
+		if (items == null)
+		{
+			return 0;
+		}
+		int total = 0;
+		for (Item item : items)
+		{
+			if (item != null && item.getId() == itemId && item.getQuantity() > 0)
+			{
+				total += item.getQuantity();
+			}
 		}
 		return total;
 	}
